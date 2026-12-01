@@ -1,57 +1,163 @@
-# Bita · TypeScript
+<p align="center">
+  <img src="docs/images/bita-banner.svg" alt="Bita · Tu bitácora del día" width="100%">
+</p>
 
-Isla de escritorio para Windows con música, clima, calendario, recordatorios, notas y enfoque. Versión actual: **0.3.0**. Consultar las [notas de esta versión](docs/VERSION-0.3.0.md) para funciones, ajustes de monitores, requisitos, desarrollo y validación.
+<p align="center">
+  <strong>Lo que necesitás durante el día, a un clic de distancia.</strong><br>
+  Una isla para Windows con música, clima, calendario, notas y enfoque.
+</p>
 
-Tu bitácora del día. Versión 0.3 con la aplicación y sus pruebas migradas a TypeScript estricto. Los archivos JavaScript son resultados de compilación en `dist/`; el código se edita en `src/`. Ver [guía de TypeScript y respaldo](docs/TYPESCRIPT.md). Abrir con **Iniciar Bita.cmd**. Las rutas internas y los iniciadores anteriores se conservan para mantener las preferencias y la configuración de inicio existentes.
+<p align="center">
+  <img src="https://img.shields.io/badge/versión-0.3.0-bca4ff?style=flat-square" alt="Versión 0.3.0">
+  <img src="https://img.shields.io/badge/plataforma-Windows-8dbdff?style=flat-square" alt="Windows">
+  <img src="https://img.shields.io/badge/Electron-TypeScript-98ddc5?style=flat-square" alt="Electron y TypeScript">
+</p>
 
-La versión de Windows se ejecuta como `%LOCALAPPDATA%\Bita\Bita-win32-x64\Bita.exe`, con nombre e icono propios. Registra un acceso **Bita** en el menú Inicio con AppUserModelId `Bita.Desktop` para identificar sus notificaciones. **Opciones → Probar notificación** permite comprobarlas. Los datos siguen en `%APPDATA%\isla`; si el inicio automático estaba activado, se conserva apuntando al nuevo ejecutable. La cápsula mantiene 440 píxeles de ancho en ambos estados. `npm run build`, desde la copia de trabajo instalada en `%LOCALAPPDATA%\Bita\TypeScript-work`, genera los iconos y empaqueta la aplicación.
+<p align="center">
+  <a href="#empezar">Empezar</a> ·
+  <a href="#cómo-usar-bita">Cómo usarla</a> ·
+  <a href="#a-tu-manera">Personalizar</a> ·
+  <a href="#desarrollo">Desarrollo</a>
+</p>
 
-**Opciones → Personalizar** permite usar los colores de la portada o un acento fijo (violeta, azul, menta o ámbar), y colocar Bita arriba a izquierda, centro o derecha del monitor elegido. Los cambios se guardan automáticamente en `%APPDATA%\isla\preferences.json`. **Restaurar valores iniciales** vuelve a color del álbum y posición central, sin tocar los eventos ni otros datos. El ancho sigue siendo el mismo en ambos estados.
+---
 
-En **Monitor** se puede elegir cualquiera de las pantallas conectadas, o **Principal (automático)**. La elección se guarda; si ese monitor se desconecta, Bita vuelve temporalmente al principal y recupera su pantalla al reconectarla. La posición derecha reserva 180 píxeles lógicos del borde para dejar accesibles los controles de las ventanas, también con escalado de pantalla.
+## Tu día en una cápsula
 
-En **Contenido de la cápsula** se puede elegir música, clima (temperatura, icono y ciudad), fecha o próximo evento. Al tocar la cápsula se abre la pestaña correspondiente; la rueda sigue controlando el volumen. El interruptor **Avisos al cambiar de canción** controla las tarjetas automáticas de Spotify, sin desactivar los controles musicales. Los ajustes anteriores se conservan al actualizar.
+Bita vive en la parte superior de tu escritorio. Contraída, muestra la canción que escuchás, el clima, la fecha o tu próximo evento. Con un clic se despliega tu espacio de trabajo; al hacer clic fuera, vuelve a contraerse.
 
-**Alternar automáticamente**, en ese mismo selector, recorre música → clima → fecha → próximo evento cada 5/10/15/30 segundos (10 por defecto). Solo incluye información disponible; la fecha siempre participa. La rotación se pausa al desplegar Bita, colocar el puntero sobre ella, ocultarla o mientras muestra avisos de canción/volumen. Al retomar espera un intervalo completo. Los cambios de contenido tienen una transición suave y respetan la preferencia de movimiento reducido del sistema. El clic abre el contenido que se estaba viendo.
+Podés elegir qué información ver o dejar que vaya alternando automáticamente. La barra de tareas de Windows sigue funcionando como siempre.
 
-**Bitácora**: varias notas por día (hasta 100), cada una con título, hora de creación y hasta 10.000 caracteres. **+ Nueva nota** crea una entrada y la lista del día permite cambiar de tema. **Eliminar nota** borra la seleccionada y **Deshacer eliminación** recupera la última. Escribir guarda automáticamente tras una pausa de medio segundo; al cerrar desde Salir se guardan los cambios pendientes. Cambiar la fecha o elegir **Días con notas…** permite recuperar otro día, con la cantidad de notas indicada; **Hoy** vuelve al actual. Las notas anteriores se convierten en una entrada titulada **Nota del día**, conservando el texto y sin inventar su hora. Antes del primer guardado nuevo se conserva una copia `journal-before-multiple-notes.json`. Los datos siguen en `%APPDATA%\isla\journal.json`, formato versión 2. Si falla el guardado, el texto se conserva en el borrador de la sesión y aparece **Reintentar guardado**. No se envían notas a Internet. `npm test` verifica migración, aislamiento por nota, eliminación, persistencia y recuperación de errores.
+## Música, clima y un lugar para tus ideas
 
-Identidad: **b con estrella**, opción 3 elegida. El diseño vectorial está en `assets/bita.svg`; `src/branding.ts` genera las versiones nativas para ventana y bandeja, esta última sin el fondo para mantener legibilidad. En la copia de trabajo compilada, `electron dist/export-icons.js` exporta PNG e ICO a `dist/assets`.
+| Función | Qué podés hacer |
+| --- | --- |
+| **Música** | Ver canción, artista y portada de Spotify; pausar, avanzar, retroceder y consultar el progreso. |
+| **Clima** | Consultar temperatura y condiciones con iconos, usando ubicación automática o una ciudad elegida. |
+| **Calendario** | Crear eventos y series diarias, de lunes a viernes, semanales o mensuales. |
+| **Recordatorios** | Recibir notificaciones y conservar los pendientes en una tarjeta bajo la cápsula. |
+| **Bitácora** | Escribir varias notas por día, cada una con título y guardado automático. |
+| **Enfoque** | Iniciar sesiones de concentración de 25 minutos y descansos de 5 o 15 minutos. |
 
-Volumen: girar la rueda sobre la cápsula superior sube o baja el volumen general de Windows de a 2 puntos. También admite flechas arriba/abajo cuando la cápsula tiene foco. Muestra el porcentaje durante 1,8 segundos; no requiere que Spotify esté abierto. No cambia el estado de silencio. Se utiliza el dispositivo de salida predeterminado en cada operación.
+<p align="center">
+  <img src="docs/images/clima.png" alt="Bita desplegada en Clima, mostrando temperatura e icono de las condiciones actuales" width="340">
+  &nbsp;&nbsp;
+  <img src="docs/images/personalizacion.png" alt="Opciones de Bita para elegir acento, monitor, posición y contenido de la cápsula" width="340">
+</p>
 
-Vúmetro: las cinco barras al final de la cápsula reemplazan el punto de Spotify y muestran el nivel real de la salida predeterminada de Windows, con una breve historia de amplitud (no bandas de frecuencia). Usa Core Audio, sin micrófono ni grabación. Responde al audio de cualquier app y al volumen/silencio del sistema. Se refresca aproximadamente cada 64 ms y detecta cambios de dispositivo en hasta 2 segundos. La medición se detiene al ocultar Bita o suspender la PC y se reanuda al volver. Las barras usan el acento actual; sin audio quedan en reposo.
+<p align="center"><sub>Capturas reales durante el desarrollo. El aspecto puede variar según el acento y la versión.</sub></p>
 
-Enfoque: pestaña **Enfoque**, seleccionar 25 minutos de concentración o descansos de 5/15 minutos y pulsar **Comenzar**. Permite pausar, continuar y reiniciar. El tiempo restante aparece en la cápsula; tocar ese contador abre Enfoque. Al completar se intenta enviar una notificación de Windows y queda marcado como completado dentro de Bita. Las notificaciones dependen de los permisos de Windows. El estado se conserva localmente; al abrir Bita recupera el plazo y, si venció mientras estaba cerrada o suspendida, marca la sesión terminada. No inicia otra sesión automáticamente. `npm test` verifica pausa, recuperación y finalización.
+## Empezar
 
-Calendario: seleccionar un día y pulsar **Nuevo evento**. Admite título, fecha, hora local y aviso al comenzar o 5/10/15/30 minutos antes. Tocar un evento permite editarlo. El botón × lo elimina y **Deshacer eliminación** recupera el último. Los datos se guardan en `calendar-events.json` dentro de los datos de usuario de Bita, sin sincronización con Google/Outlook. Los avisos se revisan cada 15 segundos mientras Bita está ejecutándose (también oculta en la bandeja); dependen de los permisos de notificación de Windows. Al volver de suspensión, solo se notifican eventos que aún no pasaron o comenzaron hace menos de 5 minutos. No se repiten los avisos ya emitidos. `npm test` verifica persistencia, edición y recordatorios.
+Necesitás **Windows**, PowerShell y **Node.js 22.18 o posterior**. La primera ejecución requiere Internet para instalar las dependencias. Spotify para Windows es necesario únicamente para las funciones musicales.
 
-Los recordatorios del calendario también generan una tarjeta persistente debajo de la cápsula contraída. **Ver evento** abre Calendario y marca el aviso como visto; **×** lo marca como visto sin abrirlo. Si hay varios, aparece el siguiente pendiente. Desplegar Bita oculta temporalmente la tarjeta y contraerla vuelve a mostrarla. Los pendientes se conservan al cerrar y abrir la app; incluso los eventos vencidos durante una ausencia larga quedan en esta tarjeta, aunque no se envíen notificaciones de Windows antiguas. Cerrar una notificación de Windows por tiempo no descarta la tarjeta. Los avisos de música no la reemplazan. Los eventos ya notificados antes de esta actualización conservan su estado anterior.
+1. Cloná este repositorio o descargá su código y extraelo en una carpeta.
+2. Abrí **Iniciar Bita.cmd**.
+3. Esperá a que se instalen las dependencias y se compile la aplicación. Bita aparecerá arriba de la pantalla.
 
-En **Nuevo evento → Repetir** se puede elegir todos los días, lunes a viernes, semanal o mensual, sin fecha de fin. La fecha indicada inicia la serie y la hora se conserva en el horario local, incluso al cambiar el horario de verano. La repetición mensual omite los meses que no tengan ese número de día. **Eliminar serie** elimina todas sus repeticiones y recordatorios pendientes; **Deshacer eliminación** recupera la serie. Editar desde cualquier repetición modifica la serie completa. La cápsula y el calendario calculan sus próximas ocurrencias sin generar copias ilimitadas. Si una serie se crea con una fecha de inicio anterior, comienza a avisar desde su próxima ocurrencia. Al volver de una ausencia prolongada se recuperan los recordatorios recurrentes de hasta los últimos 31 días, sin inundar Windows con avisos antiguos. Cada ocurrencia se puede marcar como vista por separado. `npm test` verifica las reglas, recordatorios y eliminación de series.
+También podés iniciarla desde PowerShell, ubicado en la carpeta del proyecto:
 
-Primera versión de una isla independiente para Windows, inspirada en el concepto visual de Bloom. No modifica ni reemplaza la barra de tareas. Implementación propia, sin copiar código ni recursos de Bloom.
+```powershell
+& ".\Iniciar Bita.cmd"
+```
 
-## Ejecutar
+Ejecutá el archivo completo: las instrucciones internas del archivo .cmd usan una sintaxis diferente de PowerShell.
 
-Requiere Windows y Node.js 22.18 o posterior. Abrir **Iniciar Bita.cmd**: copia la app a `%LOCALAPPDATA%\Bita\TypeScript-work`, instala las dependencias si hace falta y la inicia. Esto evita el bloqueo de escritura que se observó en la carpeta Documentos. El código fuente permanece en este proyecto. La primera ejecución requiere Internet.
+El iniciador prepara una copia de trabajo en `%LOCALAPPDATA%\Bita\TypeScript-work` e instala la aplicación en `%LOCALAPPDATA%\Bita\Bita-win32-x64`. También registra un acceso Bita en el menú Inicio.
 
-Hacer clic en la cápsula superior para expandirla. Contraer con la flecha o Escape. Cerrar desde **Salir**.
+Si ya está abierta, el iniciador muestra la instancia existente. Para actualizarla después de modificar el código, cerrala desde **Salir** y ejecutá otra vez el iniciador. Los archivos **Iniciar Isla** se mantienen por compatibilidad; usá **Iniciar Bita** para comenzar.
 
-Desde PowerShell, ejecutar el archivo completo con `& ".\Iniciar Bita.cmd"`. No pegar las instrucciones internas del archivo en la consola. También se puede usar `powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\Iniciar Bita.ps1"`; esta opción solo se aplica a ese proceso. Los iniciadores Isla se conservan por compatibilidad.
+## Cómo usar Bita
 
-- Calendario local con navegación por meses y fecha actual; sin sincronización de eventos todavía.
-- Música: integración con Spotify para Windows mediante la sesión multimedia del sistema. Muestra canción, artista, portada y estado; permite pausar, reanudar y cambiar de tema en Spotify aunque haya otros reproductores abiertos. La cápsula compacta muestra título y miniportada. Sin cuenta de desarrollador ni claves; actualiza cada 2,5 segundos. Spotify debe estar abierto y publicar su sesión multimedia; la versión web no se detecta como Spotify.
-- Clima: buscar una ciudad. Se guarda localmente y se actualiza cada 30 minutos mientras la app permanece abierta. Usa Open-Meteo y, si falla, wttr.in para las mismas coordenadas. Muestra el proveedor y la hora de consulta. Reintenta errores cada 5 minutos. Sin clave de API. Open-Meteo: https://open-meteo.com/ (CC BY 4.0); wttr.in: https://github.com/chubin/wttr.in. `npm test` verifica la conmutación entre proveedores y los errores.
+### Abrir, contraer y controlar el volumen
 
-Ventana transparente, siempre visible y centrada arriba del monitor principal. La bandeja de Windows permite abrir, ocultar y cerrar la isla. **Opciones** o clic derecho sobre la isla abre el mismo menú. **Iniciar con Windows** es opcional y está desactivado de forma predeterminada; se puede desactivar desde el mismo menú. Ocultar conserva la app en ejecución; Salir la cierra. Al abrir el iniciador otra vez, recupera la instancia existente. Electron tiene mayor consumo base que Tauri; permite iterar sin instalar el toolchain de Rust.
+- **Clic en la cápsula superior:** abre el contenido mostrado.
+- **Clic fuera, flecha superior o Escape:** contrae Bita.
+- **Rueda del mouse sobre la cápsula superior:** ajusta el volumen general de Windows de a dos puntos. La rueda dentro de un panel sigue sirviendo para desplazarte.
+- **Flechas arriba y abajo con la cápsula enfocada:** también ajustan el volumen.
+- **Opciones o clic derecho:** abre el menú de Bita.
 
-## Verificar
+Las cinco barras de la cápsula son un vúmetro del nivel real de salida de Windows. Responden al audio de cualquier aplicación; no usan el micrófono ni graban audio.
 
-La portada de Spotify aporta un color de acento calculado localmente (sin enviar imágenes). Al cambiar de canción mientras la isla está contraída aparece una tarjeta durante 4,5 segundos; al hacer clic abre Música. No aparece en la primera lectura, al pausar ni mientras se usa la isla desplegada.
+### Escuchar música
 
-Música muestra progreso, tiempo transcurrido y duración cuando Spotify los publica. Se sincroniza con Windows cada 2,5 segundos y avanza localmente entre consultas; queda quieto en pausa. Cuando Spotify permite cambiar la posición, la barra acepta clic, arrastre y flechas del teclado. Se previsualiza el tiempo y se envía el cambio al soltar. Se comprueba que la canción no haya cambiado antes de mover la reproducción.
+Abrí Spotify para Windows y reproducí una canción. Bita detecta su sesión multimedia y actualiza la información aproximadamente cada 2,5 segundos. No hace falta una cuenta de desarrollador ni configurar claves.
 
-El clima inicia con ubicación aproximada por IP mediante https://ipwho.is/. No usa GPS. La consulta comunica la IP pública al servicio de geolocalización y las coordenadas aproximadas al proveedor meteorológico. Una VPN o la red del proveedor pueden ubicarte en otra ciudad. Buscar una ciudad activa modo manual; **Usar mi ubicación** restaura el modo automático. El modo se conserva al reiniciar. En automático se vuelve a detectar la ubicación en cada actualización meteorológica (30 minutos).
+En **Música** encontrás portada, controles y progreso. Cuando Spotify permite cambiar la posición, podés usar la barra para avanzar o retroceder. Las tarjetas de cambio de canción se activan desde **Opciones → Personalizar → Avisos al cambiar de canción**. Spotify web no se detecta como la aplicación de Spotify.
 
-`npm run check` verifica los tipos de toda la aplicación. `npm run smoke` verifica calendario, expansión, pestañas, ajuste de ventana y estados de la interfaz musical. Ejecutarlos desde la copia instalada en `%LOCALAPPDATA%\Bita\TypeScript-work`, donde están las dependencias. La lectura de metadatos y portada se verificó con una sesión real de Spotify. La versión actual detectó dos monitores en la aplicación instalada. Otras configuraciones de pantallas y escalado pueden requerir pruebas adicionales.
+### Consultar el clima
+
+En **Clima**, Bita intenta detectar una ubicación aproximada por la conexión. Si muestra una ciudad cercana, escribí la tuya y pulsá **Buscar**. **Usar mi ubicación** vuelve al modo automático.
+
+La ciudad y el modo elegido se conservan. El clima se actualiza cada 30 minutos mientras Bita está abierta; si falla la consulta, reintenta cada 5 minutos. El panel indica el proveedor y la hora de actualización.
+
+### Crear eventos y recordatorios
+
+Seleccioná un día en **Calendario** y pulsá **Nuevo evento**. Completá título, fecha, hora y anticipación del aviso. En **Repetir** elegí una frecuencia si corresponde; por ejemplo, una daily de lunes a viernes a las 8:30.
+
+Tocar un evento permite editarlo. En una serie recurrente, editar o eliminar afecta a todas las repeticiones. La repetición mensual omite los meses que no tienen el día elegido. Podés deshacer la última eliminación.
+
+Los avisos también quedan en una tarjeta debajo de la cápsula. **Ver evento** abre el calendario y marca el aviso como visto; **×** lo descarta. Si hay varios pendientes, aparece el siguiente. La tarjeta se conserva aunque la notificación de Windows desaparezca.
+
+Bita debe estar ejecutándose para emitir avisos, aunque esté oculta en la bandeja. Las notificaciones nativas dependen de los permisos de Windows. Al volver a abrirla recupera los pendientes dentro de la aplicación.
+
+### Escribir en la bitácora
+
+En **Bitácora**, elegí un día y pulsá **+ Nueva nota**. Cada nota tiene título y texto propios; la lista permite separar temas. Se guarda automáticamente al dejar de escribir un momento.
+
+**Días con notas…** permite volver a fechas anteriores y **Hoy** regresa al día actual. **Eliminar nota** borra la seleccionada; podés recuperar la última con **Deshacer eliminación**. Admite hasta 100 notas por día y 10.000 caracteres por nota.
+
+### Concentrarte
+
+En **Enfoque**, elegí concentración o un descanso y pulsá **Comenzar**. Podés pausar, continuar o reiniciar. El contador aparece en la cápsula y tocarlo abre el panel. Al terminar se intenta enviar una notificación; la siguiente sesión se inicia manualmente.
+
+## A tu manera
+
+Abrí **Opciones → Personalizar**:
+
+| Ajuste | Opciones |
+| --- | --- |
+| **Color de acento** | Color de la portada del álbum, violeta, azul, menta o ámbar. |
+| **Monitor** | Cualquier pantalla conectada o principal automático. |
+| **Posición** | Izquierda, centro o derecha. A la derecha se reserva espacio para los botones de las ventanas. |
+| **Contenido de la cápsula** | Música, clima, fecha, próximo evento o alternancia automática. |
+| **Cambiar cada** | Intervalos de 5, 10, 15 o 30 segundos para la alternancia. |
+| **Avisos al cambiar de canción** | Activa o desactiva las tarjetas musicales. |
+
+Los cambios se guardan automáticamente. Si desconectás el monitor elegido, Bita usa temporalmente el principal y vuelve al guardado cuando lo reconectás.
+
+La alternancia recorre solo información disponible y se pausa mientras usás Bita o colocás el puntero sobre la cápsula. **Restaurar valores iniciales** restablece la personalización sin borrar notas ni eventos.
+
+Desde **Opciones** también podés activar **Iniciar con Windows**. **Ocultar** mantiene Bita en ejecución en la bandeja; **Salir** la cierra y guarda los cambios pendientes.
+
+## Tus datos
+
+Las notas, eventos, preferencias y sesiones se guardan localmente en `%APPDATA%\isla`. El nombre de la carpeta se conserva por compatibilidad con las primeras versiones. No hay sincronización con Google Calendar ni Outlook.
+
+Para hacer un respaldo, cerrá Bita desde **Salir** y copiá esa carpeta completa. Los datos personales y respaldos no forman parte del repositorio.
+
+El clima consulta [Open-Meteo](https://open-meteo.com/) y usa [wttr.in](https://github.com/chubin/wttr.in) como alternativa. La ubicación automática consulta [ipwho.is](https://ipwho.is/), comunicando la IP pública al servicio y coordenadas aproximadas al proveedor meteorológico. Una VPN o la red del proveedor pueden identificar otra ciudad. Open-Meteo publica datos bajo CC BY 4.0.
+
+## Desarrollo
+
+```powershell
+npm ci
+npm start
+```
+
+| Comando | Resultado |
+| --- | --- |
+| `npm run check` | Comprueba los tipos de la aplicación y las herramientas. |
+| `npm test` | Compila y ejecuta las pruebas de lógica. |
+| `npm run smoke` | Comprueba la interfaz en Electron. |
+| `npm run validate` | Comprueba tipos, compila y ejecuta ambas clases de pruebas. |
+| `npm run format:check` | Revisa formato de TypeScript y configuración. |
+| `npm run build` | Valida, genera iconos y empaqueta Windows en `artifacts/Bita-win32-x64`. |
+
+El código está en **src/**, las pruebas en **tests/** y las herramientas en **scripts/**. **dist/** contiene archivos generados; no se edita a mano. Los auxiliares de integración con Windows usan PowerShell y C#.
+
+Más detalles en la [guía de TypeScript](docs/TYPESCRIPT.md) y las [notas de la versión 0.3.0](docs/VERSION-0.3.0.md).
+
+## Inspiración
+
+Bita nace de la idea de tener una isla independiente para acompañar el día. Su referencia visual inicial fue [Bloom](https://github.com/little-systems/bloom); Bita tiene implementación e identidad propias, sin copiar su código ni recursos.
