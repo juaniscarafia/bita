@@ -28,22 +28,20 @@ Bita vive en la parte superior de tu escritorio. Contraída, muestra la canción
 
 Podés elegir qué información ver o dejar que vaya alternando automáticamente. La barra de tareas de Windows sigue funcionando como siempre.
 
-
 <p align="center">
   <a href="docs/images/escritorio.png"><img src="docs/images/escritorio.png" alt="Bita contraída en la parte superior del escritorio de Windows" width="100%"></a>
 </p>
 
 ## Música, clima y un lugar para tus ideas
 
-| Función | Qué podés hacer |
-| --- | --- |
-| **Música** | Ver canción, artista y portada de Spotify; pausar, avanzar, retroceder y consultar el progreso. |
-| **Clima** | Consultar temperatura y condiciones con iconos, usando ubicación automática o una ciudad elegida. |
-| **Calendario** | Crear eventos y series diarias, de lunes a viernes, semanales o mensuales. |
-| **Recordatorios** | Recibir notificaciones y conservar los pendientes en una tarjeta bajo la cápsula. |
-| **Bitácora** | Escribir varias notas por día, cada una con título y guardado automático. |
-| **Enfoque** | Iniciar sesiones de concentración de 25 minutos y descansos de 5 o 15 minutos. |
-
+| Función           | Qué podés hacer                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------------- |
+| **Música**        | Ver canción, artista y portada de Spotify; pausar, avanzar, retroceder y consultar el progreso.   |
+| **Clima**         | Consultar temperatura y condiciones con iconos, usando ubicación automática o una ciudad elegida. |
+| **Calendario**    | Crear eventos y series diarias, de lunes a viernes, semanales o mensuales.                        |
+| **Recordatorios** | Recibir notificaciones y conservar los pendientes en una tarjeta bajo la cápsula.                 |
+| **Bitácora**      | Escribir varias notas por día, cada una con título y guardado automático.                         |
+| **Enfoque**       | Iniciar sesiones de concentración de 25 minutos y descansos de 5 o 15 minutos.                    |
 
 ## Empezar
 
@@ -83,7 +81,6 @@ Las cinco barras de la cápsula son un vúmetro del nivel real de salida de Wind
   <a href="docs/images/musica.png"><img src="docs/images/musica.png" alt="Spotify en Bita con portada, controles y progreso" width="100%"></a>
 </p>
 
-
 Abrí Spotify para Windows y reproducí una canción. Bita detecta su sesión multimedia y actualiza la información aproximadamente cada 2,5 segundos. No hace falta una cuenta de desarrollador ni configurar claves.
 
 En **Música** encontrás portada, controles y progreso. Cuando Spotify permite cambiar la posición, podés usar la barra para avanzar o retroceder. Las tarjetas de cambio de canción se activan desde **Opciones → Personalizar → Avisos al cambiar de canción**. Spotify web no se detecta como la aplicación de Spotify.
@@ -92,13 +89,11 @@ En **Música** encontrás portada, controles y progreso. Cuando Spotify permite 
   <a href="docs/images/aviso-musical.png"><img src="docs/images/aviso-musical.png" alt="Tarjeta de cambio de canción debajo de la cápsula de Bita" width="100%"></a>
 </p>
 
-
 ### Consultar el clima
 
 <p align="center">
   <a href="docs/images/clima.png"><img src="docs/images/clima.png" alt="Clima en Bita con ciudad, temperatura y condiciones actuales" width="100%"></a>
 </p>
-
 
 En **Clima**, Bita intenta detectar una ubicación aproximada por la conexión. Si muestra una ciudad cercana, escribí la tuya y pulsá **Buscar**. **Usar mi ubicación** vuelve al modo automático.
 
@@ -109,7 +104,6 @@ La ciudad y el modo elegido se conservan. El clima se actualiza cada 30 minutos 
 <p align="center">
   <a href="docs/images/calendario.png"><img src="docs/images/calendario.png" alt="Calendario de Bita con selección de día y creación de eventos" width="100%"></a>
 </p>
-
 
 Seleccioná un día en **Calendario** y pulsá **Nuevo evento**. Completá título, fecha, hora y anticipación del aviso. En **Repetir** elegí una frecuencia si corresponde; por ejemplo, una daily de lunes a viernes a las 8:30.
 
@@ -125,7 +119,6 @@ Bita debe estar ejecutándose para emitir avisos, aunque esté oculta en la band
   <a href="docs/images/bitacora.png"><img src="docs/images/bitacora.png" alt="Bitácora de Bita con fecha, nueva nota y selector de días con notas" width="100%"></a>
 </p>
 
-
 En **Bitácora**, elegí un día y pulsá **+ Nueva nota**. Cada nota tiene título y texto propios; la lista permite separar temas. Se guarda automáticamente al dejar de escribir un momento.
 
 **Días con notas…** permite volver a fechas anteriores y **Hoy** regresa al día actual. **Eliminar nota** borra la seleccionada; podés recuperar la última con **Deshacer eliminación**. Admite hasta 100 notas por día y 10.000 caracteres por nota.
@@ -136,21 +129,20 @@ En **Bitácora**, elegí un día y pulsá **+ Nueva nota**. Cada nota tiene tít
   <a href="docs/images/enfoque.png"><img src="docs/images/enfoque.png" alt="Temporizador de enfoque con concentración y descansos" width="100%"></a>
 </p>
 
-
 En **Enfoque**, elegí concentración o un descanso y pulsá **Comenzar**. Podés pausar, continuar o reiniciar. El contador aparece en la cápsula y tocarlo abre el panel. Al terminar se intenta enviar una notificación; la siguiente sesión se inicia manualmente.
 
 ## A tu manera
 
 Abrí **Opciones → Personalizar**:
 
-| Ajuste | Opciones |
-| --- | --- |
-| **Color de acento** | Color de la portada del álbum, violeta, azul, menta o ámbar. |
-| **Monitor** | Cualquier pantalla conectada o principal automático. |
-| **Posición** | Izquierda, centro o derecha. A la derecha se reserva espacio para los botones de las ventanas. |
-| **Contenido de la cápsula** | Música, clima, fecha, próximo evento o alternancia automática. |
-| **Cambiar cada** | Intervalos de 5, 10, 15 o 30 segundos para la alternancia. |
-| **Avisos al cambiar de canción** | Activa o desactiva las tarjetas musicales. |
+| Ajuste                           | Opciones                                                                                       |
+| -------------------------------- | ---------------------------------------------------------------------------------------------- |
+| **Color de acento**              | Color de la portada del álbum, violeta, azul, menta o ámbar.                                   |
+| **Monitor**                      | Cualquier pantalla conectada o principal automático.                                           |
+| **Posición**                     | Izquierda, centro o derecha. A la derecha se reserva espacio para los botones de las ventanas. |
+| **Contenido de la cápsula**      | Música, clima, fecha, próximo evento o alternancia automática.                                 |
+| **Cambiar cada**                 | Intervalos de 5, 10, 15 o 30 segundos para la alternancia.                                     |
+| **Avisos al cambiar de canción** | Activa o desactiva las tarjetas musicales.                                                     |
 
 Los cambios se guardan automáticamente. Si desconectás el monitor elegido, Bita usa temporalmente el principal y vuelve al guardado cuando lo reconectás.
 
@@ -173,19 +165,15 @@ npm ci
 npm start
 ```
 
-| Comando | Resultado |
-| --- | --- |
-| `npm run check` | Comprueba los tipos de la aplicación y las herramientas. |
-| `npm test` | Compila y ejecuta las pruebas de lógica. |
-| `npm run smoke` | Comprueba la interfaz en Electron. |
-| `npm run validate` | Comprueba tipos, compila y ejecuta ambas clases de pruebas. |
-| `npm run format:check` | Revisa formato de TypeScript y configuración. |
-| `npm run build` | Valida, genera iconos y empaqueta Windows en `artifacts/Bita-win32-x64`. |
+| Comando                | Resultado                                                                |
+| ---------------------- | ------------------------------------------------------------------------ |
+| `npm run check`        | Comprueba los tipos de la aplicación y las herramientas.                 |
+| `npm test`             | Compila y ejecuta las pruebas de lógica.                                 |
+| `npm run smoke`        | Comprueba la interfaz en Electron.                                       |
+| `npm run validate`     | Comprueba tipos, compila y ejecuta ambas clases de pruebas.              |
+| `npm run format:check` | Revisa formato de TypeScript y configuración.                            |
+| `npm run build`        | Valida, genera iconos y empaqueta Windows en `artifacts/Bita-win32-x64`. |
 
 El código está en **src/**, las pruebas en **tests/** y las herramientas en **scripts/**. **dist/** contiene archivos generados; no se edita a mano. Los auxiliares de integración con Windows usan PowerShell y C#.
 
 Más detalles en la [guía de TypeScript](docs/TYPESCRIPT.md) y las [notas de la versión 0.3.0](docs/VERSION-0.3.0.md).
-
-## Inspiración
-
-Bita nace de la idea de tener una isla independiente para acompañar el día. Su referencia visual inicial fue [Bloom](https://github.com/little-systems/bloom); Bita tiene implementación e identidad propias, sin copiar su código ni recursos.
