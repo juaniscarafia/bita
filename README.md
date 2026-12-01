@@ -28,6 +28,11 @@ Bita vive en la parte superior de tu escritorio. Contraída, muestra la canción
 
 Podés elegir qué información ver o dejar que vaya alternando automáticamente. La barra de tareas de Windows sigue funcionando como siempre.
 
+
+<p align="center">
+  <a href="docs/images/escritorio.png"><img src="docs/images/escritorio.png" alt="Bita contraída en la parte superior del escritorio de Windows" width="100%"></a>
+</p>
+
 ## Música, clima y un lugar para tus ideas
 
 | Función | Qué podés hacer |
@@ -39,13 +44,6 @@ Podés elegir qué información ver o dejar que vaya alternando automáticamente
 | **Bitácora** | Escribir varias notas por día, cada una con título y guardado automático. |
 | **Enfoque** | Iniciar sesiones de concentración de 25 minutos y descansos de 5 o 15 minutos. |
 
-<p align="center">
-  <img src="docs/images/clima.png" alt="Bita desplegada en Clima, mostrando temperatura e icono de las condiciones actuales" width="340">
-  &nbsp;&nbsp;
-  <img src="docs/images/personalizacion.png" alt="Opciones de Bita para elegir acento, monitor, posición y contenido de la cápsula" width="340">
-</p>
-
-<p align="center"><sub>Capturas reales durante el desarrollo. El aspecto puede variar según el acento y la versión.</sub></p>
 
 ## Empezar
 
@@ -81,17 +79,37 @@ Las cinco barras de la cápsula son un vúmetro del nivel real de salida de Wind
 
 ### Escuchar música
 
+<p align="center">
+  <a href="docs/images/musica.png"><img src="docs/images/musica.png" alt="Spotify en Bita con portada, controles y progreso" width="100%"></a>
+</p>
+
+
 Abrí Spotify para Windows y reproducí una canción. Bita detecta su sesión multimedia y actualiza la información aproximadamente cada 2,5 segundos. No hace falta una cuenta de desarrollador ni configurar claves.
 
 En **Música** encontrás portada, controles y progreso. Cuando Spotify permite cambiar la posición, podés usar la barra para avanzar o retroceder. Las tarjetas de cambio de canción se activan desde **Opciones → Personalizar → Avisos al cambiar de canción**. Spotify web no se detecta como la aplicación de Spotify.
 
+<p align="center">
+  <a href="docs/images/aviso-musical.png"><img src="docs/images/aviso-musical.png" alt="Tarjeta de cambio de canción debajo de la cápsula de Bita" width="100%"></a>
+</p>
+
+
 ### Consultar el clima
+
+<p align="center">
+  <a href="docs/images/clima.png"><img src="docs/images/clima.png" alt="Clima en Bita con ciudad, temperatura y condiciones actuales" width="100%"></a>
+</p>
+
 
 En **Clima**, Bita intenta detectar una ubicación aproximada por la conexión. Si muestra una ciudad cercana, escribí la tuya y pulsá **Buscar**. **Usar mi ubicación** vuelve al modo automático.
 
 La ciudad y el modo elegido se conservan. El clima se actualiza cada 30 minutos mientras Bita está abierta; si falla la consulta, reintenta cada 5 minutos. El panel indica el proveedor y la hora de actualización.
 
 ### Crear eventos y recordatorios
+
+<p align="center">
+  <a href="docs/images/calendario.png"><img src="docs/images/calendario.png" alt="Calendario de Bita con selección de día y creación de eventos" width="100%"></a>
+</p>
+
 
 Seleccioná un día en **Calendario** y pulsá **Nuevo evento**. Completá título, fecha, hora y anticipación del aviso. En **Repetir** elegí una frecuencia si corresponde; por ejemplo, una daily de lunes a viernes a las 8:30.
 
@@ -103,11 +121,21 @@ Bita debe estar ejecutándose para emitir avisos, aunque esté oculta en la band
 
 ### Escribir en la bitácora
 
+<p align="center">
+  <a href="docs/images/bitacora.png"><img src="docs/images/bitacora.png" alt="Bitácora de Bita con fecha, nueva nota y selector de días con notas" width="100%"></a>
+</p>
+
+
 En **Bitácora**, elegí un día y pulsá **+ Nueva nota**. Cada nota tiene título y texto propios; la lista permite separar temas. Se guarda automáticamente al dejar de escribir un momento.
 
 **Días con notas…** permite volver a fechas anteriores y **Hoy** regresa al día actual. **Eliminar nota** borra la seleccionada; podés recuperar la última con **Deshacer eliminación**. Admite hasta 100 notas por día y 10.000 caracteres por nota.
 
 ### Concentrarte
+
+<p align="center">
+  <a href="docs/images/enfoque.png"><img src="docs/images/enfoque.png" alt="Temporizador de enfoque con concentración y descansos" width="100%"></a>
+</p>
+
 
 En **Enfoque**, elegí concentración o un descanso y pulsá **Comenzar**. Podés pausar, continuar o reiniciar. El contador aparece en la cápsula y tocarlo abre el panel. Al terminar se intenta enviar una notificación; la siguiente sesión se inicia manualmente.
 
