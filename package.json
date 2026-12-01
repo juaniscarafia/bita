@@ -1,0 +1,31 @@
+{
+  "name": "bita",
+  "productName": "Bita",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Bita · Tu bitácora del día",
+  "main": "dist/main.js",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.tools.json",
+    "compile": "npm run typecheck && node --experimental-strip-types scripts/build.mts",
+    "check": "npm run typecheck",
+    "start": "npm run compile && electron dist",
+    "test": "npm run compile && node --test dist/tests/*.test.js",
+    "smoke": "npm run compile && electron dist/smoke.js",
+    "validate": "npm run compile && node --test dist/tests/*.test.js && electron dist/smoke.js",
+    "build": "npm run validate && electron dist/export-icons.js && node --experimental-strip-types scripts/package.mts",
+    "format": "prettier --write src tests scripts/*.mts package.json tsconfig*.json .prettierrc.json",
+    "format:check": "prettier --check src tests scripts/*.mts package.json tsconfig*.json .prettierrc.json"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "@types/node": "26.6.11",
+    "electron": "40.10.6",
+    "esbuild": "0.28.2",
+    "prettier": "3.10.1",
+    "typescript": "7.0.2"
+  }
+}

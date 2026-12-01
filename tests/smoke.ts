@@ -1,0 +1,292 @@
+import type { SeekOptions } from '../src/types';
+import { errorMessage } from '../src/validation';
+import { createEvents } from '../src/calendar-events';
+import { createTimer } from '../src/focus-timer';
+import { createJournal } from '../src/journal';
+import { createPreferences } from '../src/preferences';
+import { app, BrowserWindow, ipcMain } from 'electron';
+import * as path from 'node:path';
+import * as trayModule from '../src/tray';
+app.whenReady().then(async () => {
+  const win = new BrowserWindow({
+    show: false,
+    frame: false,
+    transparent: true,
+    width: 440,
+    height: 470,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      sandbox: true,
+      partition: 'isla-smoke',
+    },
+  });
+  const errors: string[] = [];
+  win.webContents.on('console-message', (_e, level, message) => {
+    if (level === 3) errors.push(message);
+  });
+  ipcMain.on('resize', (_, height) => win.setSize(440, Math.ceil(height)));
+  ipcMain.handle('spotify-state', () => ({ available: false }));
+  const preferences = createPreferences();
+  ipcMain.handle('displays', () => [
+    { id: 11, label: 'Principal de prueba', width: 1920, height: 1080, primary: true },
+    { id: 22, label: 'Secundario de prueba', width: 1920, height: 1080, primary: false },
+  ]);
+  const journal = createJournal({
+    onSaved: (result) => win.webContents.send('journal-saved', result),
+  });
+  ipcMain.handle('journal-get', (_, day) => journal.get(day));
+  ipcMain.handle('journal-create', (_, day) => journal.create(day));
+  ipcMain.handle('journal-remove', (_, day, id) => journal.remove(day, id));
+  ipcMain.handle('journal-undo', () => journal.undo());
+  ipcMain.on('journal-update', (_, day, id, data, revision) =>
+    journal.update(day, id, data, revision),
+  );
+  ipcMain.handle('preferences', (_, patch) => ({
+    preferences: patch === undefined ? preferences.get() : preferences.set(patch),
+  }));
+  let calendarNow = Date.now();
+  const calendarEvents = createEvents({ now: () => calendarNow });
+  ipcMain.handle('calendar-events', (_, action, data) => {
+    try {
+      return {
+        events: calendarEvents.command(action, data),
+        reminders: calendarEvents.reminders(),
+      };
+    } catch (error) {
+      return { error: errorMessage(error) };
+    }
+  });
+  const focusTimer = createTimer();
+  ipcMain.handle('focus-timer', (_, action) => focusTimer.command(action));
+  let sought: SeekOptions | undefined;
+  let volumeChange = 0;
+  ipcMain.handle('volume', (_, delta) => {
+    volumeChange += delta;
+    return 50 + volumeChange;
+  });
+  ipcMain.handle('spotify-seek', (_, options) => {
+    sought = options;
+    return true;
+  });
+  ipcMain.handle('weather', () => ({
+    location: 'Buenos Aires, Argentina',
+    temperature: 25,
+    condition: 'rain',
+    description: 'Lluvia',
+    provider: 'wttr.in',
+    updatedAt: Date.now(),
+  }));
+  try {
+    const image = trayModule.icon();
+    if (image.isEmpty()) throw Error('Icono de bandeja vacío');
+    const trayControls = trayModule.createTray(win);
+    if (trayControls.tray.isDestroyed()) throw Error('No se creó la bandeja');
+    trayControls.tray.destroy();
+    await win.loadFile('index.html');
+    const result = await win.webContents.executeJavaScript(`(()=>{
+      const check=(v,m)=>{if(!v)throw Error(m)};
+      check(document.querySelector('#days').children.length>=28,'Calendario vacío');
+      const meterBars=document.querySelectorAll('#vuMeter i');if(meterBars.length!==5)throw Error('Faltan barras del vúmetro');
+      for(let i=0;i<5;i++)showAudioLevel({level:.6,available:true});
+      if(!document.querySelector('#vuMeter').classList.contains('hasAudio')||Number(meterBars[4].style.getPropertyValue('--vu-level'))<.5)throw Error('No responde al nivel de audio');
+      showAudioLevel({level:0,available:false});
+      if([...meterBars].some(bar=>Number(bar.style.getPropertyValue('--vu-level'))!==.12))throw Error('No descansa sin audio');
+      document.querySelector('#compact').click();
+      check(!document.querySelector('#expanded').hidden,'No expande');
+      const month=document.querySelector('#month').textContent;
+      document.querySelector('#next').click();
+      check(month!==document.querySelector('#month').textContent,'No cambia mes');
+      document.querySelector('#today').click();
+      check(!!document.querySelector('.today'),'Sin fecha actual');
+      document.querySelector('[data-tab="music"]').click();
+      check(!document.querySelector('#music').hidden,'No cambia pestaña');
+      document.querySelector('[data-tab="calendar"]').click();
+      showSpotify({available:true,title:'Tema de prueba',artist:'Artista',playing:true,cover:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg=='});
+      check(document.querySelector('#trackTitle').textContent==='Tema de prueba','No muestra canción');
+      check(!document.querySelector('#miniCover').hidden,'No muestra miniportada');
+      check(document.querySelector('[data-media="play"]').getAttribute('aria-label')==='Pausar','Estado incorrecto');
+      check(!document.querySelector('.iconPause').hasAttribute('hidden')&&document.querySelector('.iconPlay').hasAttribute('hidden'),'Iconos de reproducción incorrectos');
+      showSpotify({available:false});
+      check(document.querySelector('[data-media="play"]').disabled,'Controles activos sin Spotify');
+      check(document.querySelector('#miniCover').hidden,'Portada anterior visible');
+      const now=Date.now();
+      showSpotify({available:true,title:'Con progreso',artist:'Artista',playing:true,duration:180,position:60,sampledAt:now,rate:1});
+      renderSongProgress(now+2000);
+      check(document.querySelector('#elapsedTime').textContent==='1:02','No avanza el progreso');
+      check(document.querySelector('#durationTime').textContent==='3:00','Duración incorrecta');
+      showSpotify({available:true,title:'Con progreso',artist:'Artista',playing:false,duration:180,position:60,sampledAt:now});
+      renderSongProgress(now+5000);check(document.querySelector('#elapsedTime').textContent==='1:00','Avanza estando en pausa');
+      renderSongProgress(now+500000);check(document.querySelector('#songProgress').value<=180,'Excede duración');
+      document.querySelector('[data-tab="music"]').click();
+      check(document.querySelector('#mediaStatus').getBoundingClientRect().bottom<=document.querySelector('#music').getBoundingClientRect().bottom,'Música desborda');
+      showSpotify({available:true,title:'Sin duración',playing:true});check(document.querySelector('#musicProgress').hidden,'Progreso sin duración');
+      document.querySelector('[data-tab="calendar"]').click();
+      window.isla.resize(Math.ceil(document.querySelector('#island').getBoundingClientRect().height)+14);
+      return 'Calendario, expansión y pestañas OK';
+    })()`);
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    win.webContents.send('preferences-open');
+    await win.webContents.executeJavaScript(`(async()=>{
+      await new Promise(resolve=>setTimeout(resolve,50));if(document.querySelector('#appearance').hidden)throw Error('No abre Personalizar');
+      await savePreferences({accent:'blue',position:'right'});
+      if(document.querySelector('#monitorSelect').options.length!==3)throw Error('No lista los dos monitores');
+      await savePreferences({monitorId:22});if(document.querySelector('#monitorSelect').value!=='22')throw Error('No conserva el monitor');
+      showDisplayChoices([{id:11,label:'Principal',width:1920,height:1080,primary:true}]);if(!document.querySelector('#monitorSelect').textContent.includes('desconectado'))throw Error('No informa monitor desconectado');
+      await refreshDisplayChoices();
+      if(document.documentElement.style.getPropertyValue('--album-rgb')!=='139,191,255')throw Error('No aplica color');
+      tintAlbum(null);if(document.documentElement.style.getPropertyValue('--album-rgb')!=='139,191,255')throw Error('Álbum sobrescribe color fijo');
+      if(document.querySelector('[data-position="right"]').getAttribute('aria-pressed')!=='true')throw Error('No refleja posición');
+      if(document.querySelector('#resetPreferences').getBoundingClientRect().bottom>document.querySelector('#appearance').getBoundingClientRect().bottom)throw Error('Preferencias desborda');
+      latestWeather={temperature:24,location:'Rafaela, Argentina',condition:'rain',description:'Lluvia',updatedAt:Date.now()};
+      await savePreferences({compact:'weather',songNotices:false});
+      showSpotify({available:true,title:'Tema que no debe reemplazar el clima',artist:'Artista',playing:true});
+      if(!document.querySelector('#compactTrack').textContent.includes('24° · Rafaela'))throw Error('Spotify pisa modo clima');
+      if(document.querySelector('#compactSymbol').textContent!=='🌧️')throw Error('Falta icono compacto');
+      hideSongNotice();showSongNotice({title:'Aviso desactivado'},null);if(!document.querySelector('#songNotice').hidden)throw Error('No desactiva avisos');
+      compactEvents=[{title:'Próxima reunión',start:Date.now()+600000}];await savePreferences({compact:'event'});
+      if(!document.querySelector('#compactTrack').textContent.includes('Próxima reunión'))throw Error('No muestra próximo evento');
+      compactEvents=[];await savePreferences({compact:'date'});if(document.querySelector('#compactTrack').textContent.includes('Próxima reunión'))throw Error('No cambia a fecha');
+      expand(false);document.querySelector('#compact').click();if(document.querySelector('#calendar').hidden)throw Error('No abre panel correspondiente');
+      await savePreferences({compact:'auto',rotationSeconds:10});
+      if(document.querySelector('#rotationSettings').hidden)throw Error('No muestra intervalo de rotación');
+      Object.defineProperty(document,'hidden',{configurable:true,value:false});
+      compactMedia={available:true,title:'Tema de rotación',artist:'Artista',playing:true};latestWeather={temperature:24,location:'Rafaela',condition:'rain',updatedAt:Date.now()};compactEvents=[];
+      expand(false);capsuleHovered=false;hideSongNotice();document.querySelector('#volumeNotice').hidden=true;
+      capsuleRotation.reset(10000);capsuleRotation.step(performance.now()-11000,availableCompactModes());renderCompact();
+      if(displayedCompactMode!=='weather'||!document.querySelector('#compactTrack').textContent.includes('Rafaela'))throw Error('No rota contenido');
+      document.querySelector('#compact').click();if(document.querySelector('#weather').hidden)throw Error('No abre el contenido rotativo visible');
+      delete document.hidden;
+      await savePreferences(null);document.querySelector('#appearanceBack').click();
+      if(document.querySelector('#music').hidden)throw Error('No sale de Personalizar');
+    })()`);
+    await win.webContents.executeJavaScript(`(async()=>{
+      const start=Date.now()+86400000;selectedDate=new Date(start);view=new Date(start);calendar();
+      document.querySelector('#newEvent').click();if(document.querySelector('#eventForm').hidden)throw Error('No abre nuevo evento');
+      document.querySelector('#eventTitle').value='Evento de prueba';
+      const t=new Date(start);document.querySelector('#eventDate').value=dateKey(t);document.querySelector('#eventTime').value=String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');
+      document.querySelector('#eventForm').requestSubmit();await new Promise(resolve=>setTimeout(resolve,50));
+      if(!document.querySelector('#eventForm').hidden)throw Error('No guarda evento');
+      if(!document.querySelector('#eventList').textContent.includes('Evento de prueba'))throw Error('No lista el evento');
+      if(!document.querySelector('.hasEvent'))throw Error('No marca el día');
+      const id=calendarEvents[0].id;await calendarCommand('remove',id);await calendarCommand('undo');
+      if(calendarEvents.length!==1)throw Error('No recupera evento');
+      document.querySelector('#today').click();
+    })()`);
+    await win.webContents.executeJavaScript(`(async()=>{
+      const now=new Date(),start=new Date(now.getFullYear(),now.getMonth()+1,1,8,30);while(start.getDay()===0||start.getDay()===6)start.setDate(start.getDate()+1);
+      selectedDate=new Date(start);view=new Date(start);calendar();openEvent();document.querySelector('#eventTitle').value='Daily recurrente';document.querySelector('#eventDate').value=dateKey(start);document.querySelector('#eventTime').value='08:30';document.querySelector('#eventRecurrence').value='weekdays';recurrenceHint();
+      if(document.querySelector('#saveEvent').getBoundingClientRect().bottom>document.querySelector('#calendar').getBoundingClientRect().bottom)throw Error('Formulario recurrente desborda');
+      document.querySelector('#eventForm').requestSubmit();await new Promise(resolve=>setTimeout(resolve,50));
+      const series=calendarEvents.find(event=>event.title==='Daily recurrente');if(!series||series.recurrence!=='weekdays')throw Error('No guarda repetición');
+      const nextDay=new Date(start);nextDay.setDate(nextDay.getDate()+1);while(nextDay.getDay()===0||nextDay.getDay()===6)nextDay.setDate(nextDay.getDate()+1);selectedDate=nextDay;view=nextDay;calendar();
+      if(!document.querySelector('#eventList').textContent.includes('Daily recurrente')||!document.querySelector('.deleteSeries'))throw Error('No muestra la repetición y eliminación de serie');
+      document.querySelector('#eventList .eventText').click();if(document.querySelector('#eventDate').value!==dateKey(start)||document.querySelector('#eventFormTitle').textContent!=='Editar serie')throw Error('Edita una copia en vez de la serie');closeEvent();
+      await calendarCommand('remove',series.id);if(calendarEvents.some(event=>event.id===series.id))throw Error('No elimina serie');await calendarCommand('undo');if(!calendarEvents.some(event=>event.id===series.id))throw Error('No recupera serie');await calendarCommand('remove',series.id);document.querySelector('#today').click();
+    })()`);
+    await win.webContents.executeJavaScript(`(async()=>{
+      document.querySelector('[data-tab="focus"]').click();
+      await focusCommand('short');if(document.querySelector('#focusTime').textContent!=='5:00')throw Error('Duración incorrecta');
+      await focusCommand('toggle');if(document.querySelector('#focusToggle').textContent!=='Pausar')throw Error('No inicia enfoque');
+      if(document.querySelector('#focusBadge').hidden)throw Error('Falta contador compacto');
+      await focusCommand('toggle');if(document.querySelector('#focusToggle').textContent!=='Continuar'&&document.querySelector('#focusToggle').textContent!=='Comenzar')throw Error('No pausa');
+      await focusCommand('reset');if(!document.querySelector('#focusBadge').hidden)throw Error('No oculta contador al reiniciar');
+      if(document.querySelector('#focusHint').getBoundingClientRect().bottom>document.querySelector('#focus').getBoundingClientRect().bottom)throw Error('Enfoque desborda');
+      document.querySelector('[data-tab="calendar"]').click();
+    })()`);
+    await win.webContents.executeJavaScript(`(async()=>{
+      expand(false);document.querySelector('#compact').dispatchEvent(new WheelEvent('wheel',{deltaY:-120,cancelable:true}));
+      await new Promise(resolve=>setTimeout(resolve,50));
+      if(document.querySelector('#volumePercent').textContent!=='52%')throw Error('No muestra volumen');
+      if(document.querySelector('#volumeNotice').hidden)throw Error('No abre indicador');
+      if(!document.querySelector('#expanded').hidden)throw Error('Rueda expande la isla');
+      expand(true);if(!document.querySelector('#volumeNotice').hidden)throw Error('Indicador permanece al expandir');
+    })()`);
+    if (volumeChange !== 2) throw Error('No envía el cambio de volumen');
+    await win.webContents.executeJavaScript(`(async()=>{
+      showSpotify({available:true,title:'Buscar',artist:'Artista',playing:false,duration:180,position:10,canSeek:true});
+      const slider=document.querySelector('#songProgress');
+      if(slider.disabled)throw Error('No habilita desplazamiento');
+      slider.value=90;slider.dispatchEvent(new Event('input'));
+      if(document.querySelector('#elapsedTime').textContent!=='1:30')throw Error('No previsualiza posición');
+      slider.dispatchEvent(new Event('change'));await new Promise(resolve=>setTimeout(resolve,50));
+    })()`);
+    if (sought?.position !== 90 || sought?.title !== 'Buscar')
+      throw Error('No envía la posición de la canción');
+    await win.webContents.executeJavaScript(`(async()=>{
+      const check=(v,m)=>{if(!v)throw Error(m)};expand(false);showSpotify({available:false});
+      const a={available:true,title:'Tema A',artist:'Artista',playing:true};showSpotify(a);
+      check(document.querySelector('#songNotice').hidden,'Aviso al iniciar');
+      showSpotify({...a,title:'Tema B'});check(!document.querySelector('#songNotice').hidden,'No avisa cambio');
+      hideSongNotice();showSpotify({...a,title:'Tema B',playing:false});check(document.querySelector('#songNotice').hidden,'Aviso al pausar');
+      expand(true);showSpotify({...a,title:'Tema C'});check(document.querySelector('#songNotice').hidden,'Interrumpe isla abierta');
+      const canvas=document.createElement('canvas');canvas.width=2;canvas.height=2;const ctx=canvas.getContext('2d');ctx.fillStyle='#d04020';ctx.fillRect(0,0,2,2);tintAlbum(canvas.toDataURL());
+      await new Promise(resolve=>setTimeout(resolve,100));
+      check(document.documentElement.style.getPropertyValue('--album-rgb')!=='188,164,255','No toma color de portada');
+      tintAlbum(null);
+    })()`);
+    win.webContents.send('collapse');
+    await win.webContents.executeJavaScript(
+      `new Promise(resolve=>setTimeout(()=>{if(!document.querySelector('#expanded').hidden)throw Error('No contrae al perder foco');document.querySelector('#compact').click();resolve()},50))`,
+    );
+    await win.webContents.executeJavaScript(`expand(false)`);
+    win.webContents.send('open-island');
+    await win.webContents.executeJavaScript(
+      `new Promise((resolve,reject)=>setTimeout(()=>{if(document.querySelector('#expanded').hidden)reject(Error('No abre desde la bandeja'));else resolve()},50))`,
+    );
+    await win.webContents.executeJavaScript(
+      `(async()=>{await weather(null);if(!document.querySelector('#weatherSource').textContent.includes('aproximada'))throw Error('Falta indicador de ubicación');await weather('Buenos Aires');if(!document.querySelector('#weatherResult').textContent.includes('25 °C'))throw Error('Clima no visible');if(document.querySelector('.weatherIcon').textContent!=='🌧️')throw Error('Falta icono de lluvia');if(!document.querySelector('#weatherSource').textContent.includes('wttr.in'))throw Error('Falta proveedor');localStorage.removeItem('isla-city')})()`,
+    );
+    const fits = await win.webContents.executeJavaScript(
+      `document.querySelector('#island').getBoundingClientRect().bottom+13<=innerHeight && document.documentElement.scrollHeight<=innerHeight`,
+    );
+    await win.webContents.executeJavaScript(`(async()=>{
+      document.querySelector('[data-tab="journal"]').click();await openJournalDay('2026-12-01');
+      await createJournalNote();const first=journalSelectedId;
+      document.querySelector('#journalTitle').value='Ideas';document.querySelector('#journalTitle').dispatchEvent(new Event('input'));
+      document.querySelector('#journalText').value='Nota del primer día';document.querySelector('#journalText').dispatchEvent(new Event('input'));
+      await createJournalNote();document.querySelector('#journalTitle').value='Reunión';document.querySelector('#journalTitle').dispatchEvent(new Event('input'));document.querySelector('#journalText').value='Otro tema del mismo día';document.querySelector('#journalText').dispatchEvent(new Event('input'));
+      selectJournalNote(first);if(document.querySelector('#journalText').value!=='Nota del primer día')throw Error('Mezcla temas del mismo día');
+      await openJournalDay('2026-12-02');await createJournalNote();document.querySelector('#journalText').value='Nota del segundo día';document.querySelector('#journalText').dispatchEvent(new Event('input'));
+      await new Promise(resolve=>setTimeout(resolve,650));
+      if(document.querySelector('#journalStatus').textContent!=='Guardado en esta PC')throw Error('No confirma guardado');
+      await openJournalDay('2026-12-01');selectJournalNote(first);if(document.querySelector('#journalText').value!=='Nota del primer día')throw Error('Mezcla notas');
+      if(document.querySelector('#journalTitle').value!=='Ideas'||journalEntries.length!==2)throw Error('No conserva títulos y notas');
+      document.querySelector('#journalDelete').click();await new Promise(resolve=>setTimeout(resolve,50));if(journalEntries.length!==1)throw Error('No elimina nota');document.querySelector('#journalUndo').click();await new Promise(resolve=>setTimeout(resolve,50));if(journalEntries.length!==2)throw Error('No recupera nota');
+      if(document.querySelector('#journalHistory').options.length!==3)throw Error('No lista historial');
+      if(document.querySelector('#journalHistory').getBoundingClientRect().bottom>document.querySelector('#journal').getBoundingClientRect().bottom)throw Error('Bitácora desborda');
+    })()`);
+    if (!fits) throw Error('La isla excede la ventana');
+    calendarEvents.command('upsert', {
+      title: 'Recordatorio persistente A',
+      start: calendarNow + 1000,
+      reminderMinutes: 0,
+    });
+    calendarEvents.command('upsert', {
+      title: 'Recordatorio persistente B',
+      start: calendarNow + 1000,
+      reminderMinutes: 0,
+    });
+    calendarNow += 2000;
+    calendarEvents.tick();
+    win.webContents.send(
+      'calendar-reminders',
+      calendarEvents.command('list').filter((e) => e.reminderPending),
+    );
+    await win.webContents.executeJavaScript(`(async()=>{
+      await new Promise(resolve=>setTimeout(resolve,50));expand(false);
+      if(document.querySelector('#eventNotice').hidden||eventReminders.length!==2)throw Error('No muestra recordatorios');
+      showSongNotice({title:'No debe tapar el evento'},null);if(!document.querySelector('#songNotice').hidden)throw Error('Música tapa recordatorio');
+      expand(true);if(!document.querySelector('#eventNotice').hidden)throw Error('La tarjeta tapa el panel');
+      expand(false);if(document.querySelector('#eventNotice').hidden)throw Error('Descartó aviso sin confirmación');
+      await acknowledgeEventReminder(false);if(eventReminders.length!==1||document.querySelector('#eventNotice').hidden)throw Error('Pierde el segundo recordatorio');
+      await acknowledgeEventReminder(true);if(eventReminders.length!==0||document.querySelector('#calendar').hidden||document.querySelector('#expanded').hidden)throw Error('No reconoce y abre evento');
+    })()`);
+    if (errors.length) throw Error(errors.join('\n'));
+    console.log(result);
+    app.exit(0);
+  } catch (e) {
+    console.error(e);
+    app.exit(1);
+  }
+});
