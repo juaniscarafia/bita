@@ -13,6 +13,7 @@ import * as spotify from './spotify';
 import { weather } from './weather';
 import * as path from 'node:path';
 import { createPreferences, positionX, selectDisplay } from './preferences';
+import { keepWindowOnTop } from './window-priority';
 let win: BrowserWindow,
   isExpanded = false,
   controls: ReturnType<typeof createTray>,
@@ -99,6 +100,13 @@ else
         sandbox: true,
       },
     });
+    const windowPriority = keepWindowOnTop(win);
+    win.on('show', windowPriority.restore);
+    win.on('restore', windowPriority.restore);
+    win.on('blur', windowPriority.restore);
+    win.on('closed', windowPriority.dispose);
+    powerMonitor.on('resume', windowPriority.restore);
+    powerMonitor.on('unlock-screen', windowPriority.restore);
     function chosenDisplay() {
       return selectDisplay(
         screen.getAllDisplays(),
@@ -111,15 +119,13 @@ else
     }
     function displayOptions() {
       const primaryId = screen.getPrimaryDisplay().id;
-      return screen
-        .getAllDisplays()
-        .map((display, index) => ({
-          id: display.id,
-          label: display.label || 'Monitor ' + (index + 1),
-          width: display.size.width,
-          height: display.size.height,
-          primary: display.id === primaryId,
-        }));
+      return screen.getAllDisplays().map((display, index) => ({
+        id: display.id,
+        label: display.label || 'Monitor ' + (index + 1),
+        width: display.size.width,
+        height: display.size.height,
+        primary: display.id === primaryId,
+      }));
     }
     handle('displays', () => displayOptions());
     function place(expanded = false) {
@@ -140,6 +146,7 @@ else
       place(isExpanded);
       win.setSize(windowWidth(), height);
       sendTo(win.webContents, 'displays-changed', displayOptions());
+      windowPriority.restore();
     }
     screen.on('display-metrics-changed', refreshDisplays);
     screen.on('display-added', refreshDisplays);
