@@ -8,6 +8,7 @@ test('conserva color y posición y restaura los valores iniciales', () => {
   store.set({ position: 'right', compact: 'auto', songNotices: false, rotationSeconds: 15 });
   const restored = createPreferences({ load: () => saved });
   assert.deepEqual(restored.get(), {
+    timeFormat: '12h',
     monitorId: null,
     accent: 'mint',
     position: 'right',
@@ -16,6 +17,7 @@ test('conserva color y posición y restaura los valores iniciales', () => {
     rotationSeconds: 15,
   });
   assert.deepEqual(restored.set(null), {
+    timeFormat: '12h',
     monitorId: null,
     accent: 'album',
     position: 'center',
@@ -27,6 +29,7 @@ test('conserva color y posición y restaura los valores iniciales', () => {
 test('migra preferencias anteriores sin perder color ni posición', () => {
   const store = createPreferences({ load: () => ({ accent: 'blue', position: 'left' }) });
   assert.deepEqual(store.get(), {
+    timeFormat: '12h',
     monitorId: null,
     accent: 'blue',
     position: 'left',
@@ -77,4 +80,21 @@ test('guarda el monitor y vuelve al principal si se desconecta, sin perder la se
   assert.equal(selectDisplay([monitors[0]], 11, 22).id, 11);
   assert.equal(restored.get().monitorId, 22);
   assert.throws(() => store.set({ monitorId: '22' }));
+});
+
+test('guarda formato horario y conserva preferencias anteriores', () => {
+  let saved: unknown;
+  const store = createPreferences({
+    load: () => ({ accent: 'blue', position: 'right' }),
+    save: (value) => {
+      saved = value;
+    },
+  });
+  assert.equal(store.get().timeFormat, '12h');
+  store.set({ timeFormat: '24h' });
+  const restored = createPreferences({ load: () => saved });
+  assert.equal(restored.get().timeFormat, '24h');
+  assert.equal(restored.get().accent, 'blue');
+  assert.throws(() => restored.set({ timeFormat: 'invalid' }));
+  assert.equal(restored.set(null).timeFormat, '12h');
 });

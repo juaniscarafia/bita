@@ -129,6 +129,12 @@ app.whenReady().then(async () => {
     win.webContents.send('preferences-open');
     await win.webContents.executeJavaScript(`(async()=>{
       await new Promise(resolve=>setTimeout(resolve,50));if(document.querySelector('#appearance').hidden)throw Error('No abre Personalizar');
+      await savePreferences({timeFormat:'24h'});
+      if(formatClock(new Date(2026,0,1,16,4))!=='16:04')throw Error('Formato 24 h incorrecto');
+      if(formatClock(new Date(2026,0,1,0,4))!=='00:04')throw Error('Medianoche incorrecta');
+      if(document.querySelector('#timeFormatSelect').value!=='24h')throw Error('Selector de hora desincronizado');
+      await savePreferences({timeFormat:'12h'});
+      if(!formatClock(new Date(2026,0,1,16,4)).startsWith('04:04'))throw Error('Formato 12 h incorrecto');
       await savePreferences({accent:'blue',position:'right'});
       if(document.querySelector('#monitorSelect').options.length!==3)throw Error('No lista los dos monitores');
       await savePreferences({monitorId:22});if(document.querySelector('#monitorSelect').value!=='22')throw Error('No conserva el monitor');

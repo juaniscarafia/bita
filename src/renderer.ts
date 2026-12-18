@@ -1,6 +1,7 @@
 interface BitaDomMap {
   '#island': HTMLElement;
   '#monitorSelect': HTMLSelectElement;
+  '#timeFormatSelect': HTMLSelectElement;
   '#compact': HTMLButtonElement;
   '#miniCover': HTMLImageElement;
   '#compactTrack': HTMLElement;
@@ -201,9 +202,24 @@ $('#monitorSelect').onchange = () =>
   savePreferences({
     monitorId: $('#monitorSelect').value === 'primary' ? null : Number($('#monitorSelect').value),
   });
+const timeControls = document.createElement('div');
+timeControls.className = 'monitorControls';
+timeControls.innerHTML =
+  '<label for="timeFormatSelect" class="settingLabel">HORA DE LA CÁPSULA</label><select id="timeFormatSelect"><option value="12h">12 horas · 04:04 p. m.</option><option value="24h">24 horas · 16:04</option></select>';
+monitorControls.before(timeControls);
+$('#timeFormatSelect').onchange = () =>
+  savePreferences({ timeFormat: $('#timeFormatSelect').value as Preferences['timeFormat'] });
+function formatClock(date: Date) {
+  return date.toLocaleTimeString('es-AR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: appearancePreferences.timeFormat === '24h' ? 'h23' : 'h12',
+  });
+}
 window.bitaPreferences.onDisplays(showDisplayChoices);
 refreshDisplayChoices();
 let appearancePreferences: Preferences = {
+    timeFormat: '12h',
     monitorId: null,
     accent: 'album',
     position: 'center',
@@ -259,6 +275,8 @@ function showPreferences(preferences: Partial<Preferences>) {
   )
     capsuleRotation.reset(next.rotationSeconds * 1000);
   appearancePreferences = next;
+  $('#timeFormatSelect').value = next.timeFormat;
+  $('#clock').textContent = formatClock(new Date());
   showDisplayChoices(detectedDisplays);
   applyAccent();
   document
@@ -664,7 +682,7 @@ document.addEventListener('keydown', (e) => {
 $('#quit').onclick = () => window.isla?.quit();
 function tick() {
   const now = new Date();
-  $('#clock').textContent = now.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+  $('#clock').textContent = formatClock(now);
   $('#shortDate').textContent = now.toLocaleDateString('es-AR', { day: 'numeric', month: 'short' });
   renderCompact();
 }
