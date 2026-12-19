@@ -14,6 +14,7 @@ type JournalEntry = import('./types').JournalEntry;
 declare const BitaRecurrence: typeof import('./recurrence');
 declare const BitaRotation: typeof import('./capsule-rotation');
 interface Window {
+  bitaFiles: import('./types').FilesApi;
   isla: import('./types').DesktopApi;
   bitaJournal: import('./types').JournalApi;
   bitaCalendar: import('./types').CalendarApi;

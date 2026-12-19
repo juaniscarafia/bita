@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron';
+import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import type { IpcRendererEvent } from 'electron';
 import type {
   RequestMap,
@@ -78,3 +78,16 @@ contextBridge.exposeInMainWorld('bitaCalendar', calendar);
 contextBridge.exposeInMainWorld('bitaPreferences', preferences);
 contextBridge.exposeInMainWorld('bitaFocus', focus);
 contextBridge.exposeInMainWorld('isla', desktop);
+
+const files: import('./types').FilesApi = {
+  copy: (files) =>
+    invoke(
+      'files-copy',
+      files.map((file) => webUtils.getPathForFile(file)),
+    ),
+  pick: () => invoke('files-pick'),
+  open: () => invoke('files-open'),
+  destination: () => invoke('files-destination'),
+  onProgress: (callback) => listen('files-progress', callback),
+};
+contextBridge.exposeInMainWorld('bitaFiles', files);

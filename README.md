@@ -123,6 +123,14 @@ En **Bitácora**, elegí un día y pulsá **+ Nueva nota**. Cada nota tiene tít
 
 **Días con notas…** permite volver a fechas anteriores y **Hoy** regresa al día actual. **Eliminar nota** borra la seleccionada; podés recuperar la última con **Deshacer eliminación**. Admite hasta 100 notas por día y 10.000 caracteres por nota.
 
+### Enviar archivos a la Raspberry
+
+En **Archivos**, soltá uno o varios archivos sobre la zona de carga, o hacé clic para elegirlos. También podés arrastrarlos sobre la **cápsula superior contraída**: Bita se despliega en Archivos para soltarlos allí.
+
+La copia usa la carpeta compartida SMB configurada en la aplicación. Windows debe poder abrirla desde el Explorador y recordar sus credenciales. **Abrir carpeta** permite acceder al destino. Los originales se conservan; si existe un nombre igual, la copia agrega un número. Muestra progreso por archivo y resultados; los archivos arrastrados que fallen se pueden reintentar.
+
+Admite hasta 200 archivos por envío. Las carpetas todavía no se admiten. Si falla la conexión, comprobá que la Raspberry esté disponible y que Windows pueda acceder a la carpeta. Las credenciales las administra Windows.
+
 ### Concentrarte
 
 <p align="center">

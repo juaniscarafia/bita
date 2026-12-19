@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'dist');
 await mkdir(out, { recursive: true });
-const browserScripts = new Set(['renderer.ts', 'journal-renderer.ts']);
+const browserScripts = new Set(['renderer.ts', 'journal-renderer.ts', 'files-renderer.ts']);
 const browserGlobals = new Map([
   ['recurrence.ts', 'BitaRecurrence'],
   ['capsule-rotation.ts', 'BitaRotation'],

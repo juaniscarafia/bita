@@ -111,6 +111,10 @@ export interface AudioLevel {
 }
 export type Result<T> = T | { error: string };
 export interface RequestMap {
+  'files-copy': { args: [paths: string[]]; result: Result<TransferResult[]> };
+  'files-pick': { args: []; result: Result<TransferResult[]> };
+  'files-open': { args: []; result: string };
+  'files-destination': { args: []; result: string };
   displays: { args: []; result: DisplayOption[] };
   'spotify-state': { args: []; result: SpotifyState };
   media: { args: [action: MediaAction]; result: boolean };
@@ -139,6 +143,7 @@ export interface SendMap {
   'journal-update': [day: string, id: string, data: NoteContent, revision: number];
 }
 export interface EventMap {
+  'files-progress': TransferProgress;
   'displays-changed': DisplayOption[];
   'audio-level': AudioLevel;
   'journal-saved': JournalSave;
@@ -197,4 +202,25 @@ export interface FocusApi {
   command(action: FocusAction): Promise<FocusState>;
   subscribe(callback: (state: FocusState) => void): Unsubscribe;
   onOpen(callback: () => void): Unsubscribe;
+}
+
+export interface TransferProgress {
+  name: string;
+  index: number;
+  count: number;
+  bytes: number;
+  total: number;
+}
+export interface TransferResult {
+  name: string;
+  savedAs?: string;
+  ok: boolean;
+  error?: string;
+}
+export interface FilesApi {
+  copy(files: File[]): Promise<Result<TransferResult[]>>;
+  pick(): Promise<Result<TransferResult[]>>;
+  open(): Promise<string>;
+  destination(): Promise<string>;
+  onProgress(callback: (state: TransferProgress) => void): Unsubscribe;
 }

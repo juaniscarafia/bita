@@ -1,3 +1,5 @@
+import { createFileTransfer, fileDestination } from './file-transfer';
+import { dialog } from 'electron';
 import { handle, onMessage, sendTo } from './ipc';
 import { errorMessage } from './validation';
 import { run as verifyInstall } from './verify-bita';
@@ -167,6 +169,26 @@ else
       if (win.isVisible()) audioMeter!.start();
     });
     controls = createTray(win);
+    const transferFiles = createFileTransfer(fileDestination, (state) => {
+      if (!win.isDestroyed()) sendTo(win.webContents, 'files-progress', state);
+    });
+    const transfer = async (paths: unknown) => {
+      try {
+        return await transferFiles(paths);
+      } catch (error) {
+        return { error: errorMessage(error) };
+      }
+    };
+    handle('files-destination', () => fileDestination);
+    handle('files-open', () => shell.openPath(fileDestination));
+    handle('files-copy', (_event, paths) => transfer(paths));
+    handle('files-pick', async () => {
+      const selection = await dialog.showOpenDialog(win, {
+        properties: ['openFile', 'multiSelections'],
+        title: 'Enviar archivos a la Raspberry',
+      });
+      return selection.canceled ? [] : transfer(selection.filePaths);
+    });
     const journalFile = path.join(app.getPath('userData'), 'journal.json');
     journal = createJournal({
       load: () =>

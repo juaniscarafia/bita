@@ -27,6 +27,10 @@ app.whenReady().then(async () => {
   });
   ipcMain.on('resize', (_, height) => win.setSize(440, Math.ceil(height)));
   ipcMain.handle('spotify-state', () => ({ available: false }));
+  ipcMain.handle('files-destination', () => 'Carpeta de prueba');
+  ipcMain.handle('files-open', () => '');
+  ipcMain.handle('files-copy', () => [{ name: 'prueba.txt', savedAs: 'prueba.txt', ok: true }]);
+  ipcMain.handle('files-pick', () => [{ name: 'elegido.txt', savedAs: 'elegido.txt', ok: true }]);
   const preferences = createPreferences();
   ipcMain.handle('displays', () => [
     { id: 11, label: 'Principal de prueba', width: 1920, height: 1080, primary: true },
@@ -287,6 +291,18 @@ app.whenReady().then(async () => {
       expand(false);if(document.querySelector('#eventNotice').hidden)throw Error('Descartó aviso sin confirmación');
       await acknowledgeEventReminder(false);if(eventReminders.length!==1||document.querySelector('#eventNotice').hidden)throw Error('Pierde el segundo recordatorio');
       await acknowledgeEventReminder(true);if(eventReminders.length!==0||document.querySelector('#calendar').hidden||document.querySelector('#expanded').hidden)throw Error('No reconoce y abre evento');
+    })()`);
+    await win.webContents.executeJavaScript(`(async()=>{
+      expand(false);
+      const data = new DataTransfer(); data.items.add(new File(['prueba'], 'prueba.txt'));
+      document.querySelector('#compact').dispatchEvent(new DragEvent('dragenter',{bubbles:true,dataTransfer:data}));
+      if(document.querySelector('#expanded').hidden||document.querySelector('#files').hidden)throw Error('No abre Archivos al arrastrar');
+      document.querySelector('#filesDrop').dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:data}));
+      await new Promise(resolve=>setTimeout(resolve,150));
+      if(!document.querySelector('#filesResults').textContent.includes('prueba.txt'))throw Error('No procesa el drop');
+      document.querySelector('#filesDrop').click();
+      await new Promise(resolve=>setTimeout(resolve,150));
+      if(!document.querySelector('#filesResults').textContent.includes('elegido.txt'))throw Error('No permite elegir archivos');
     })()`);
     if (errors.length) throw Error(errors.join('\n'));
     console.log(result);
