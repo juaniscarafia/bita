@@ -118,3 +118,19 @@ test('la piel original es compatible con preferencias antiguas y Pixel se conser
   assert.throws(() => restored.set({ skin: 'unknown' }));
   assert.equal(restored.set(null).skin, 'classic');
 });
+
+test('guarda Terminal sin perder los demás ajustes', () => {
+  let saved: unknown;
+  const store = createPreferences({
+    save: (value) => {
+      saved = value;
+    },
+  });
+  store.set({ skin: 'terminal', timeFormat: '24h', position: 'right' });
+  const restored = createPreferences({ load: () => saved });
+  assert.equal(restored.get().skin, 'terminal');
+  assert.equal(restored.get().timeFormat, '24h');
+  restored.set({ skin: 'pixel' });
+  assert.equal(restored.get().skin, 'pixel');
+  assert.equal(restored.set(null).skin, 'classic');
+});

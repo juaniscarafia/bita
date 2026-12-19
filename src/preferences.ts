@@ -26,7 +26,7 @@ function createPreferences({ load = () => null, save = () => {} }: PreferenceOpt
   function validate(value: unknown): value is Preferences {
     return (
       isRecord(value) &&
-      (value.skin === 'classic' || value.skin === 'pixel') &&
+      (value.skin === 'classic' || value.skin === 'pixel' || value.skin === 'terminal') &&
       (value.timeFormat === '12h' || value.timeFormat === '24h') &&
       (value.monitorId === null ||
         (typeof value.monitorId === 'number' && Number.isSafeInteger(value.monitorId))) &&

@@ -206,7 +206,7 @@ $('#monitorSelect').onchange = () =>
 const skinControls = document.createElement('div');
 skinControls.className = 'monitorControls';
 skinControls.innerHTML =
-  '<label for="skinSelect" class="settingLabel">PIEL DE BITA</label><select id="skinSelect"><option value="classic">Clásica · original</option><option value="pixel">Pixel · retro violeta y cian</option></select>';
+  '<label for="skinSelect" class="settingLabel">PIEL DE BITA</label><select id="skinSelect"><option value="classic">Clásica · original</option><option value="pixel">Pixel · retro violeta y cian</option><option value="terminal">Terminal · retro</option></select>';
 $('.accentChoices').previousElementSibling!.before(skinControls);
 $('#skinSelect').onchange = () =>
   savePreferences({ skin: $('#skinSelect').value as Preferences['skin'] });

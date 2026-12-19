@@ -44,6 +44,8 @@ for (const name of (await readdir(root)).filter(
 await cp(path.join(root, 'index.html'), path.join(out, 'index.html'));
 await cp(path.join(root, 'style.css'), path.join(out, 'style.css'));
 await cp(path.join(root, 'pixel.css'), path.join(out, 'pixel.css'));
+await cp(path.join(root, 'terminal.css'), path.join(out, 'terminal.css'));
+await cp(path.join(root, 'interactions.css'), path.join(out, 'interactions.css'));
 await writeFile(
   path.join(out, 'package.json'),
   JSON.stringify({ name: 'bita', productName: 'Bita', version: '0.3.0', main: 'main.js' }),

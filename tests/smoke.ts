@@ -137,6 +137,11 @@ app.whenReady().then(async () => {
       if(document.documentElement.dataset.skin!=='pixel'||document.querySelector('#skinSelect').value!=='pixel')throw Error('No aplica Pixel');
       document.querySelectorAll('[data-tab]').forEach(button=>{button.click();const panel=document.getElementById(button.dataset.tab);if(panel.hidden)throw Error('Pixel oculta una pestaña');});
       if(getComputedStyle(document.querySelector('#island')).borderRadius!=='0px')throw Error('Pixel no cambia el borde');
+      await savePreferences({skin:'terminal'});
+      if(document.documentElement.dataset.skin!=='terminal'||document.querySelector('#skinSelect').value!=='terminal')throw Error('No aplica Terminal');
+      if(getComputedStyle(document.querySelector('#island')).borderRadius!=='0px')throw Error('Terminal no cambia el borde');
+      if(getComputedStyle(document.documentElement).getPropertyValue('--album-rgb').trim()!==document.documentElement.style.getPropertyValue('--album-rgb').trim())throw Error('Terminal bloquea el acento');
+      document.querySelectorAll('[data-tab]').forEach(button=>{button.click();if(document.getElementById(button.dataset.tab).hidden)throw Error('Terminal oculta pestaña');});
       await savePreferences({skin:'classic'});
       if(document.documentElement.dataset.skin!=='classic'||getComputedStyle(document.querySelector('#island')).borderBottomLeftRadius==='0px')throw Error('No recupera la piel original');
       document.querySelector('#options');openPreferences();
@@ -313,14 +318,128 @@ app.whenReady().then(async () => {
       await new Promise(resolve=>setTimeout(resolve,150));
       if(!document.querySelector('#filesResults').textContent.includes('elegido.txt'))throw Error('No permite elegir archivos');
     })()`);
-    if (process.argv.includes('--preview-pixel')) {
+    await win.webContents.executeJavaScript(`(async()=>{
+      await savePreferences({skin:'terminal',accent:'amber'});
+      for(const selector of ['#today','#locate','#journalEmpty','#filesDrop strong','#filesDrop span','#rotationSettings>label','#appearanceBack','#monitorSelect','#timeFormatSelect','#journalHistory']) {
+        const color=getComputedStyle(document.querySelector(selector)).color;
+        if(!color.includes('color(srgb') && color!=='rgb(245, 196, 124)')throw Error('Color ajeno a Terminal en '+selector);
+      }
+      for(const selector of ['#monitorSelect','#timeFormatSelect','#journalHistory']) {
+        if(!getComputedStyle(document.querySelector(selector)).backgroundColor.includes('color(srgb'))throw Error('Fondo no adaptado al acento en '+selector);
+      }
+    })()`);
+    await win.webContents.executeJavaScript(`(async()=>{
+      const colors={violet:'188,164,255',blue:'139,191,255',mint:'139,222,190',amber:'245,196,124'};
+      for(const [accent,rgb] of Object.entries(colors)) {
+        await savePreferences({accent});
+        if(getComputedStyle(document.querySelector('#filesDrop strong')).color!=='rgb('+rgb.split(',').join(', ')+')')throw Error('Terminal no aplica '+accent);
+        if(getComputedStyle(document.documentElement).getPropertyValue('--album-rgb').trim()!==rgb)throw Error('Acento bloqueado');
+      }
+      await savePreferences({accent:'album'});albumTint='139,191,255';applyAccent();
+      if(getComputedStyle(document.querySelector('#filesDrop strong')).color!=='rgb(139, 191, 255)')throw Error('Terminal no usa el color del álbum');
+      await savePreferences({accent:'amber'});
+    })()`);
+    await win.webContents.executeJavaScript(`(async()=>{
+      await savePreferences({skin:'pixel'});
+      const colors={violet:'188,164,255',blue:'139,191,255',mint:'139,222,190',amber:'245,196,124'};
+      for(const [accent,rgb] of Object.entries(colors)) {
+        await savePreferences({accent});
+        for(const selector of ['#today','#locate','#filesDrop strong','#appearanceBack']) {
+          if(getComputedStyle(document.querySelector(selector)).color!=='rgb('+rgb.split(',').join(', ')+')')throw Error('Pixel no aplica '+accent+' en '+selector);
+        }
+        if(getComputedStyle(document.querySelector('#island')).borderLeftColor!=='rgb('+rgb.split(',').join(', ')+')')throw Error('Borde de Pixel no sigue el acento');
+      }
+      await savePreferences({accent:'album'});albumTint='139,191,255';applyAccent();
+      if(getComputedStyle(document.querySelector('#filesDrop strong')).color!=='rgb(139, 191, 255)')throw Error('Pixel no usa el color del álbum');
+      document.querySelectorAll('[data-tab]').forEach(button=>{
+        button.click();const panel=document.getElementById(button.dataset.tab);
+        if(panel.hidden)throw Error('Pixel oculta pestaña');
+      });
+      for(const selector of ['#skinSelect','#monitorSelect','#timeFormatSelect','#journalHistory','#journalText','#eventTime','#filesDrop','#focusRing>div']) {
+        if(getComputedStyle(document.querySelector(selector)).borderRadius!=='0px')throw Error('Control redondeado en Pixel: '+selector);
+      }
+      for(const selector of ['#monitorSelect','#timeFormatSelect','#journalHistory','#journalText']) {
+        if(getComputedStyle(document.querySelector(selector)).backgroundColor!=='rgb(20, 22, 38)')throw Error('Pixel hereda un fondo original: '+selector);
+      }
+      if(!getComputedStyle(document.querySelector('#focusRing')).backgroundImage.includes('conic-gradient'))throw Error('Pixel pierde el progreso de enfoque');
+      await savePreferences({accent:'amber'});
+    })()`);
+    win.webContents.debugger.attach('1.3');
+    try {
+      await win.webContents.debugger.sendCommand('DOM.enable');
+      await win.webContents.debugger.sendCommand('CSS.enable');
+      const { root } = await win.webContents.debugger.sendCommand('DOM.getDocument');
+      for (const skin of ['terminal', 'pixel']) {
+        await win.webContents.executeJavaScript(`savePreferences({skin:'${skin}',accent:'amber'})`);
+        for (const selector of ['#today', '#locate', '#filesDrop', '#appearanceBack']) {
+          const { nodeId } = await win.webContents.debugger.sendCommand('DOM.querySelector', {
+            nodeId: root.nodeId,
+            selector,
+          });
+          await win.webContents.debugger.sendCommand('CSS.forcePseudoState', {
+            nodeId,
+            forcedPseudoClasses: ['hover', 'focus-visible'],
+          });
+          await win.webContents.executeJavaScript(
+            `(()=>{const style=getComputedStyle(document.querySelector('${selector}'));if(style.color!=='rgb(245, 196, 124)'||style.outlineColor!=='rgb(245, 196, 124)')throw Error('Hover o foco sin tematizar: ${selector}');})()`,
+          );
+          await win.webContents.debugger.sendCommand('CSS.forcePseudoState', {
+            nodeId,
+            forcedPseudoClasses: [],
+          });
+        }
+      }
+      for (const skin of ['classic', 'pixel', 'terminal']) {
+        let previousHover = '';
+        for (const accent of ['violet', 'blue', 'mint', 'amber', 'album']) {
+          await win.webContents.executeJavaScript(
+            `(async()=>{await savePreferences({skin:'${skin}',accent:'${accent}'});if('${accent}'==='album'){albumTint='230,150,180';applyAccent();}openPreferences();})()`,
+          );
+          for (const selector of [`[data-accent="${accent}"]`, '[data-position="left"]']) {
+            const { nodeId } = await win.webContents.debugger.sendCommand('DOM.querySelector', {
+              nodeId: root.nodeId,
+              selector,
+            });
+            const before = await win.webContents.executeJavaScript(
+              `getComputedStyle(document.querySelector('${selector}')).backgroundColor`,
+            );
+            await win.webContents.debugger.sendCommand('CSS.forcePseudoState', {
+              nodeId,
+              forcedPseudoClasses: ['hover', 'focus-visible'],
+            });
+            const hover = await win.webContents.executeJavaScript(
+              `(()=>{const s=getComputedStyle(document.querySelector('${selector}'));if(!s.backgroundColor.includes('color(srgb')||s.outlineStyle!=='solid')throw Error('Estado sin tematizar: ${skin} ${accent}');return s.backgroundColor;})()`,
+            );
+            if (hover === before) throw Error(`Hover invisible en ${skin} ${accent}`);
+            if (selector.startsWith('[data-accent')) {
+              if (hover === previousHover) throw Error('Hover fijo entre paletas');
+              previousHover = hover;
+            }
+            await win.webContents.debugger.sendCommand('CSS.forcePseudoState', {
+              nodeId,
+              forcedPseudoClasses: [],
+            });
+          }
+        }
+      }
+    } finally {
+      win.webContents.debugger.detach();
+    }
+    await win.webContents.executeJavaScript("savePreferences({skin:'classic'})");
+    if (process.argv.includes('--preview-pixel') || process.argv.includes('--preview-terminal')) {
       await win.webContents.executeJavaScript(
-        `(async()=>{await savePreferences({skin:'pixel'});expand(true);document.querySelector('[data-tab="music"]').click();showSpotify({available:true,title:'Tu canción',artist:'Tu artista',playing:true});})()`,
+        `(async()=>{await savePreferences({skin:'${process.argv.includes('--preview-terminal') ? 'terminal' : 'pixel'}'});expand(true);document.querySelector('[data-tab="music"]').click();showSpotify({available:true,title:'Tu canción',artist:'Tu artista',playing:true});})()`,
       );
       await new Promise((resolve) => setTimeout(resolve, 250));
       const fs = await import('node:fs/promises');
       await fs.writeFile(
-        path.join(process.env.LOCALAPPDATA!, 'Bita', 'pixel-preview.png'),
+        path.join(
+          process.env.LOCALAPPDATA!,
+          'Bita',
+          process.argv.includes('--preview-terminal')
+            ? 'terminal-preview.png'
+            : 'pixel-preview.png',
+        ),
         (await win.webContents.capturePage()).toPNG(),
       );
     }
@@ -329,6 +448,7 @@ app.whenReady().then(async () => {
     app.exit(0);
   } catch (e) {
     console.error(e);
+    if (errors.length) console.error(errors.join('\n'));
     app.exit(1);
   }
 });
