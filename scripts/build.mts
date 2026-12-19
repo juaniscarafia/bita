@@ -46,6 +46,7 @@ await cp(path.join(root, 'style.css'), path.join(out, 'style.css'));
 await cp(path.join(root, 'pixel.css'), path.join(out, 'pixel.css'));
 await cp(path.join(root, 'terminal.css'), path.join(out, 'terminal.css'));
 await cp(path.join(root, 'pocket.css'), path.join(out, 'pocket.css'));
+await cp(path.join(root, 'synthwave.css'), path.join(out, 'synthwave.css'));
 await cp(path.join(root, 'interactions.css'), path.join(out, 'interactions.css'));
 await writeFile(
   path.join(out, 'package.json'),

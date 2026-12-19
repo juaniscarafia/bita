@@ -29,7 +29,8 @@ function createPreferences({ load = () => null, save = () => {} }: PreferenceOpt
       (value.skin === 'classic' ||
         value.skin === 'pixel' ||
         value.skin === 'terminal' ||
-        value.skin === 'pocket') &&
+        value.skin === 'pocket' ||
+        value.skin === 'synthwave') &&
       (value.timeFormat === '12h' || value.timeFormat === '24h') &&
       (value.monitorId === null ||
         (typeof value.monitorId === 'number' && Number.isSafeInteger(value.monitorId))) &&

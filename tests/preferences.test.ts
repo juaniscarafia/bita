@@ -149,3 +149,17 @@ test('Pocket se guarda sin modificar el acento ni las preferencias existentes', 
   assert.equal(restored.get().timeFormat, '24h');
   assert.equal(restored.set(null).skin, 'classic');
 });
+
+test('Synthwave conserva su selección y el acento al reiniciar', () => {
+  let saved: unknown;
+  const store = createPreferences({
+    save: (value) => {
+      saved = value;
+    },
+  });
+  store.set({ skin: 'synthwave', accent: 'blue', timeFormat: '24h' });
+  const restored = createPreferences({ load: () => saved });
+  assert.equal(restored.get().skin, 'synthwave');
+  assert.equal(restored.get().accent, 'blue');
+  assert.equal(restored.set(null).skin, 'classic');
+});

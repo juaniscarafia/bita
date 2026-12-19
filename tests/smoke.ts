@@ -389,7 +389,7 @@ app.whenReady().then(async () => {
       await win.webContents.debugger.sendCommand('DOM.enable');
       await win.webContents.debugger.sendCommand('CSS.enable');
       const { root } = await win.webContents.debugger.sendCommand('DOM.getDocument');
-      for (const skin of ['terminal', 'pixel']) {
+      for (const skin of ['terminal', 'pixel', 'synthwave']) {
         await win.webContents.executeJavaScript(`savePreferences({skin:'${skin}',accent:'amber'})`);
         for (const selector of ['#today', '#locate', '#filesDrop', '#appearanceBack']) {
           const { nodeId } = await win.webContents.debugger.sendCommand('DOM.querySelector', {
@@ -409,7 +409,10 @@ app.whenReady().then(async () => {
           });
         }
       }
-      for (const skin of ['classic', 'pixel', 'terminal', 'pocket']) {
+      await win.webContents.executeJavaScript(
+        `(async()=>{await savePreferences({skin:'synthwave'});document.querySelectorAll('[data-tab]').forEach(button=>{button.click();if(document.getElementById(button.dataset.tab).hidden)throw Error('Synthwave oculta pestaña');});if(!getComputedStyle(document.querySelector('#focusRing')).backgroundImage.includes('conic-gradient'))throw Error('Synthwave pierde progreso de Enfoque');})()`,
+      );
+      for (const skin of ['classic', 'pixel', 'terminal', 'pocket', 'synthwave']) {
         let previousHover = '';
         for (const accent of ['violet', 'blue', 'mint', 'amber', 'album']) {
           await win.webContents.executeJavaScript(
@@ -449,10 +452,11 @@ app.whenReady().then(async () => {
     if (
       process.argv.includes('--preview-pixel') ||
       process.argv.includes('--preview-terminal') ||
-      process.argv.includes('--preview-pocket')
+      process.argv.includes('--preview-pocket') ||
+      process.argv.includes('--preview-synthwave')
     ) {
       await win.webContents.executeJavaScript(
-        `(async()=>{await savePreferences({skin:'${process.argv.includes('--preview-pocket') ? 'pocket' : process.argv.includes('--preview-terminal') ? 'terminal' : 'pixel'}'});expand(true);document.querySelector('[data-tab="music"]').click();showSpotify({available:true,title:'Tu canción',artist:'Tu artista',playing:true});})()`,
+        `(async()=>{await savePreferences({skin:'${process.argv.includes('--preview-synthwave') ? 'synthwave' : process.argv.includes('--preview-pocket') ? 'pocket' : process.argv.includes('--preview-terminal') ? 'terminal' : 'pixel'}'});expand(true);document.querySelector('[data-tab="music"]').click();showSpotify({available:true,title:'Tu canción',artist:'Tu artista',playing:true});})()`,
       );
       await new Promise((resolve) => setTimeout(resolve, 250));
       const fs = await import('node:fs/promises');
@@ -460,11 +464,13 @@ app.whenReady().then(async () => {
         path.join(
           process.env.LOCALAPPDATA!,
           'Bita',
-          process.argv.includes('--preview-pocket')
-            ? 'pocket-preview.png'
-            : process.argv.includes('--preview-terminal')
-              ? 'terminal-preview.png'
-              : 'pixel-preview.png',
+          process.argv.includes('--preview-synthwave')
+            ? 'synthwave-preview.png'
+            : process.argv.includes('--preview-pocket')
+              ? 'pocket-preview.png'
+              : process.argv.includes('--preview-terminal')
+                ? 'terminal-preview.png'
+                : 'pixel-preview.png',
         ),
         (await win.webContents.capturePage()).toPNG(),
       );

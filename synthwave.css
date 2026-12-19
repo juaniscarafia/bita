@@ -1,0 +1,112 @@
+/* Angular neon skin, with all interactive colors derived from the chosen accent. */
+html[data-skin="synthwave"] {
+  --synth-edge: rgb(var(--album-rgb));
+  --synth-second: color-mix(in srgb,rgb(var(--album-rgb)) 55%,#5de4ff);
+  --synth-muted: color-mix(in srgb,rgb(var(--album-rgb)) 35%,#bab2cf);
+  --synth-hover: color-mix(in srgb,rgb(var(--album-rgb)) 20%,#191024);
+  font-family: 'Segoe UI',sans-serif;
+  color: #f4eafa;
+  color-scheme: dark;
+}
+html[data-skin="synthwave"] #island {
+  background: radial-gradient(ellipse at top,rgba(var(--album-rgb),.15),transparent 65%),linear-gradient(145deg,#1a1029,#0d0b19);
+  border: 1px solid var(--synth-edge);
+  border-top: 0;
+  border-radius: 0;
+  box-shadow: inset 3px 0 0 rgba(var(--album-rgb),.12),inset -3px -3px 0 rgba(var(--album-rgb),.12);
+  clip-path: polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px));
+}
+html[data-skin="synthwave"] #island:has(#expanded[hidden]) #compact { padding-bottom: 3px; }
+html[data-skin="synthwave"] .eyebrow { color: var(--synth-muted); font-size: 9px; letter-spacing: 2px; }
+html[data-skin="synthwave"] .eyebrow::before { content: '/// '; color: var(--synth-second); }
+html[data-skin="synthwave"] nav { border-radius: 0; border-block: 1px solid rgba(var(--album-rgb),.5); background: #110c1e; padding: 4px 2px; }
+html[data-skin="synthwave"] nav button { border-radius: 0; font-size: 10px; }
+html[data-skin="synthwave"] #island :is(nav .active,#days .today,#focusToggle,#saveEvent,.focusModes button[aria-pressed="true"]) {
+  color: #170d25;
+  background: var(--synth-edge);
+  box-shadow: inset 0 -2px var(--synth-second);
+}
+html[data-skin="synthwave"] #trackTitle { font-size: 18px; font-weight: 650; font-style: italic; }
+html[data-skin="synthwave"] .art { border-radius: 2px; background: #1d1530; border: 1px solid var(--synth-second); box-shadow: 4px 4px 0 rgba(var(--album-rgb),.25); }
+html[data-skin="synthwave"] #island .controls button { color: var(--synth-edge); border-radius: 2px; }
+html[data-skin="synthwave"] #island .controls .play { background: #170f26; border: 2px solid var(--synth-second); color: var(--synth-second); border-radius: 2px; box-shadow: 3px 3px 0 rgba(var(--album-rgb),.2); }
+html[data-skin="synthwave"] #island :is(input,select,textarea) { font-family: inherit; background: #191226; border: 1px solid rgba(var(--album-rgb),.45); color: #eee5f6; border-radius: 3px; accent-color: var(--synth-edge); caret-color: var(--synth-edge); }
+html[data-skin="synthwave"] #skinSelect { width: 100%; padding: 9px 10px; font-size: 11px; }
+html[data-skin="synthwave"] #island :is(input,textarea)::placeholder { color: var(--synth-muted); }
+html[data-skin="synthwave"] #island :is(#today,#locate,#appearanceBack,#focusReset,#cancelEvent,#filesDrop strong,#close,#dismissEventNotice,#journalUndo,#undoEvent) { color: var(--synth-edge); }
+html[data-skin="synthwave"] #island :is(#journalEmpty,#journalStatus,#journalCount,#journalHistory,#journalNoteList span,#eventList>p,#nextEvent,#agendaDate,.eventText span,#eventNoticeTime,#eventNoticeStatus,#rotationSettings>label,#rotationSettings>p,#monitorHint,#filesDrop span,#filesResults,#focusLabel,#focusHint,#volumeLabel,.songTimes,.journalMeta,.journalNoteActions,small,.week,.version) { color: var(--synth-muted); }
+html[data-skin="synthwave"] #island :is(#newEvent,#journalNew,#openEventNotice,.search button,#journalNoteList button) { background: rgba(var(--album-rgb),.12); border-radius: 3px; }
+html[data-skin="synthwave"] #island :is(#journalDelete,#journalRetry,#eventError,#agendaError) { color: #ffb0c3; }
+html[data-skin="synthwave"] #focusRing { border-radius: 6px; background: conic-gradient(var(--synth-edge) var(--focus-angle,0deg),#ffffff0d 0); }
+html[data-skin="synthwave"] #focusRing>div { border-radius: 4px; background: #151021; }
+html[data-skin="synthwave"] #filesDrop { background: #151020; border: 1px dashed var(--synth-second); border-radius: 2px; }
+html[data-skin="synthwave"] #filesDrop.dragging { background: var(--synth-hover); border-style: solid; }
+html[data-skin="synthwave"] #island :is(button,#today):not(:disabled):hover { color: var(--synth-edge); background-color: var(--synth-hover); }
+html[data-skin="synthwave"] #island :is(nav .active,#days .today,#focusToggle,#saveEvent):not(:disabled):hover { color: #170d25; background: color-mix(in srgb,var(--synth-edge) 80%,white); }
+html[data-skin="synthwave"] #island .controls .play:not(:disabled):hover { background: var(--synth-hover); color: var(--synth-second); box-shadow: 3px 3px 0 rgba(var(--album-rgb),.3); }
+html[data-skin="synthwave"] #island :is(button,input,select,textarea):focus-visible { outline: 2px solid var(--synth-edge); outline-offset: 2px; }
+html[data-skin="synthwave"] #vuMeter i { background: var(--synth-second); border-radius: 0; }
+html[data-skin="synthwave"] #songProgress::-webkit-slider-runnable-track { border-radius: 0; background: linear-gradient(to right,var(--synth-second) 0 var(--progress,0%),#ffffff18 var(--progress,0%) 100%); }
+html[data-skin="synthwave"] #songProgress::-webkit-slider-thumb { background: var(--synth-edge); border-radius: 0; box-shadow: none; }
+html[data-skin="synthwave"] footer { border-color: rgba(var(--album-rgb),.5); }
+html[data-skin="synthwave"] footer button { color: var(--synth-muted); }
+html[data-skin="synthwave"] #appearance::-webkit-scrollbar-thumb { background: var(--synth-edge); border-radius: 0; }
+html[data-skin="synthwave"] #appearance::-webkit-scrollbar-thumb:hover { background: var(--synth-second); }
+html[data-skin="synthwave"] #island ::selection { color: #170d25; background: var(--synth-edge); }
+
+/* A neon horizon and slanted panels distinguish this skin from the pixel frame. */
+html[data-skin="synthwave"] #island {
+  background:
+    linear-gradient(transparent 94%,rgba(var(--album-rgb),.075) 95%) 0 100% / 100% 24px,
+    repeating-linear-gradient(90deg,transparent 0 39px,rgba(var(--album-rgb),.04) 40px 41px),
+    radial-gradient(ellipse at 85% 12%,rgba(var(--album-rgb),.23),transparent 48%),
+    linear-gradient(160deg,#200c30,#090c20 75%);
+  border-inline: 2px solid var(--synth-edge);
+  box-shadow: inset 4px 0 0 #090c20,inset 5px 0 0 rgba(var(--album-rgb),.25),inset -4px 0 0 #090c20,inset -5px 0 0 rgba(var(--album-rgb),.25);
+  clip-path: polygon(0 0,100% 0,100% calc(100% - 20px),calc(100% - 20px) 100%,0 100%);
+}
+html[data-skin="synthwave"] #expanded { padding-inline: 25px; }
+html[data-skin="synthwave"] .eyebrow { font-style: italic; font-weight: 650; letter-spacing: 3px; }
+html[data-skin="synthwave"] #island nav {
+  border-top: 0;
+  border-bottom: 2px solid var(--synth-edge);
+  padding: 5px 4px;
+  background: #0a0a1caa;
+  gap: 2px;
+  box-shadow: 0 3px 0 rgba(var(--album-rgb),.12);
+}
+html[data-skin="synthwave"] nav button { font-size: 9px; font-style: italic; letter-spacing: .15px; }
+html[data-skin="synthwave"] #island nav .active {
+  clip-path: polygon(12% 0,100% 0,88% 100%,0 100%);
+  border-radius: 0;
+  font-weight: 750;
+  box-shadow: inset 0 -3px var(--synth-second);
+}
+html[data-skin="synthwave"] .monthbar h1,
+html[data-skin="synthwave"] .appearanceTitle h1,
+html[data-skin="synthwave"] #files h1 {
+  font-style: italic;
+  font-weight: 750;
+  letter-spacing: 1px;
+  text-shadow: 2px 2px rgba(var(--album-rgb),.2);
+}
+html[data-skin="synthwave"] .monthbar { border-bottom: 1px solid rgba(var(--album-rgb),.25); margin-bottom: 9px; }
+html[data-skin="synthwave"] #island #days button { border-radius: 0; }
+html[data-skin="synthwave"] #island #days .today { clip-path: polygon(15% 0,100% 0,85% 100%,0 100%); }
+html[data-skin="synthwave"] #island :is(.accentChoices button,.positionChoices button) { border-radius: 0; clip-path: polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%); }
+html[data-skin="synthwave"] #island .controls button {
+  border: 1px solid var(--synth-edge);
+  background: #100b22;
+  width: 42px;
+  height: 34px;
+  transform: skewX(-10deg);
+}
+html[data-skin="synthwave"] #island .controls .play { width: 50px; height: 46px; border: 2px solid var(--synth-second); }
+html[data-skin="synthwave"] .controls svg { transform: skewX(10deg); }
+html[data-skin="synthwave"] #island .controls button:not(:disabled):hover { transform: skewX(-10deg) translateY(-1px); }
+html[data-skin="synthwave"] .art { border: 2px solid var(--synth-second); transform: rotate(-3deg); box-shadow: 5px 5px 0 rgba(var(--album-rgb),.25); }
+html[data-skin="synthwave"] #island :is(input,select,textarea) { border-radius: 0; border-left: 3px solid var(--synth-second); background: #100b20; }
+html[data-skin="synthwave"] #focusRing { border-radius: 50%; box-shadow: 0 0 0 2px #090c20,0 0 0 3px var(--synth-second); }
+html[data-skin="synthwave"] #focusRing>div { border-radius: 50%; }
+html[data-skin="synthwave"] footer { border-top: 2px solid var(--synth-edge); font-style: italic; letter-spacing: 2px; }
+html[data-skin="synthwave"] footer::after { content: '///'; color: var(--synth-second); font-size: 15px; margin-left: 8px; }

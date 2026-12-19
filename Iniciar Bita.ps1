@@ -12,7 +12,7 @@ New-Item -ItemType Directory -Path $bitaWork -Force | Out-Null
 foreach ($bitaDirectory in @('src','tests','scripts','assets')) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $bitaDirectory) -Destination $bitaWork -Recurse -Force
 }
-foreach ($bitaFile in @('package.json','package-lock.json','tsconfig.json','tsconfig.tools.json','.prettierrc.json','index.html','style.css','pixel.css','terminal.css','pocket.css','interactions.css','spotify.ps1','audio-meter.ps1','volume.ps1')) {
+foreach ($bitaFile in @('package.json','package-lock.json','tsconfig.json','tsconfig.tools.json','.prettierrc.json','index.html','style.css','pixel.css','terminal.css','pocket.css','synthwave.css','interactions.css','spotify.ps1','audio-meter.ps1','volume.ps1')) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $bitaFile) -Destination $bitaWork -Force
 }
 Push-Location $bitaWork
