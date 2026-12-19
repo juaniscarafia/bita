@@ -1,0 +1,99 @@
+/* A portable-console shell and a readable LCD; accents remain user controlled. */
+html[data-skin="pocket"] {
+  --pocket-screen: color-mix(in srgb,rgb(var(--album-rgb)) 15%,#d7dfbd);
+  --pocket-ink: #26301e;
+  --pocket-muted: #526047;
+  --pocket-edge: color-mix(in srgb,rgb(var(--album-rgb)) 30%,#35402b);
+  --pocket-hover: color-mix(in srgb,rgb(var(--album-rgb)) 35%,#c4ceaa);
+  --choice-surface: var(--pocket-screen);
+  --choice-ink: var(--pocket-ink);
+  --choice-focus: var(--pocket-edge);
+  color: var(--pocket-ink);
+  font-family: 'Lucida Console',Consolas,monospace;
+  color-scheme: light;
+}
+html[data-skin="pocket"] #island {
+  background: #dbd5c2;
+  border: 2px solid #a9a391;
+  border-top: 0;
+  border-radius: 0 0 23px 23px;
+  box-shadow: inset 3px 0 #f1eddc,inset -3px -4px #bcb5a1,0 5px 12px #0004;
+}
+html[data-skin="pocket"] #compact {
+  width: calc(100% - 24px);
+  margin: 0 12px;
+  border-inline: 2px solid #8b9277;
+  border-bottom: 2px solid #8b9277;
+  background: var(--pocket-screen);
+  box-shadow: inset 2px 2px #48553b30;
+  font-size: 10px;
+  gap: 9px;
+}
+/* Nested corners follow the shell instead of meeting its lower curve. */
+html[data-skin="pocket"] #island:has(#expanded[hidden]) #compact {
+  margin-bottom: 8px;
+  border-radius: 0 0 11px 11px;
+  overflow: hidden;
+}
+html[data-skin="pocket"] #expanded {
+  margin: 12px;
+  padding: 10px 10px 14px;
+  background: var(--pocket-screen);
+  border: 2px solid #8b9277;
+  border-radius: 5px 5px 14px 14px;
+  box-shadow: inset 2px 2px #48553b30;
+}
+html[data-skin="pocket"] #island :is(button,input,select,textarea,p,span,strong,small,label,h1,h2,h3) { color: var(--pocket-ink); }
+html[data-skin="pocket"] #island :is(button,input,select,textarea) { font-family: inherit; }
+html[data-skin="pocket"] #island :is(input,select,textarea) {
+  background: color-mix(in srgb,var(--pocket-screen) 85%,white);
+  border: 1px solid var(--pocket-edge);
+  border-radius: 4px;
+  accent-color: var(--pocket-edge);
+  caret-color: var(--pocket-ink);
+}
+html[data-skin="pocket"] #island :is(input,textarea)::placeholder { color: var(--pocket-muted); }
+html[data-skin="pocket"] #skinSelect { width: 100%; padding: 9px 10px; font-size: 10px; }
+html[data-skin="pocket"] nav { background: #52604718; border: 1px solid #52604740; border-radius: 4px; gap: 0; padding: 2px; }
+html[data-skin="pocket"] nav button { font-size: 9px; letter-spacing: -.4px; padding-inline: 1px; border-radius: 3px; }
+html[data-skin="pocket"] #island :is(nav .active,#days .today,#focusToggle,#saveEvent,.focusModes button[aria-pressed="true"]) {
+  background: var(--pocket-edge);
+  color: #f4f5df;
+  box-shadow: inset 1px 1px #ffffff30,inset -1px -1px #0003;
+}
+html[data-skin="pocket"] .eyebrow { font-size: 8px; letter-spacing: 1px; }
+html[data-skin="pocket"] .eyebrow::before { content: '▦ '; }
+html[data-skin="pocket"] .art { border-radius: 4px; border: 2px solid var(--pocket-edge); background: #52604718; }
+html[data-skin="pocket"] :is(.art,#miniCover,#noticeCover) { filter: grayscale(1) sepia(.4); image-rendering: pixelated; }
+html[data-skin="pocket"] #island .controls button {
+  background: color-mix(in srgb,var(--pocket-screen) 75%,white);
+  border: 1px solid var(--pocket-edge);
+  border-radius: 8px;
+  box-shadow: inset 1px 2px #ffffff60,2px 3px #52604750;
+  color: var(--pocket-ink);
+}
+html[data-skin="pocket"] #island .controls .play { background: var(--pocket-hover); color: var(--pocket-ink); }
+html[data-skin="pocket"] #island :is(#today,#locate,#appearanceBack,#focusReset,#cancelEvent,#filesDrop strong,#close,#dismissEventNotice,#journalUndo,#undoEvent) { color: var(--pocket-edge); }
+html[data-skin="pocket"] #island :is(#journalEmpty,#journalStatus,#journalCount,#journalHistory,#journalNoteList span,#eventList>p,#nextEvent,#agendaDate,.eventText span,#eventNoticeTime,#eventNoticeStatus,#rotationSettings>label,#rotationSettings>p,#monitorHint,#filesDrop span,#filesResults,#focusLabel,#focusHint,#volumeLabel,.songTimes,.journalMeta,.journalNoteActions,small,.week,.version) { color: var(--pocket-muted); }
+html[data-skin="pocket"] #island :is(#journalDelete,#journalRetry,#eventError,#agendaError) { color: #823729; }
+html[data-skin="pocket"] #island :is(#newEvent,#journalNew,#openEventNotice,.search button,#journalNoteList button) { background: #52604720; border-radius: 4px; }
+html[data-skin="pocket"] #focusRing { border-radius: 8px; background: conic-gradient(var(--pocket-edge) var(--focus-angle,0deg),#52604720 0); }
+html[data-skin="pocket"] #focusRing>div { border-radius: 6px; background: var(--pocket-screen); }
+html[data-skin="pocket"] #filesDrop { background: #52604710; border: 2px dashed var(--pocket-edge); border-radius: 6px; }
+html[data-skin="pocket"] #filesDrop.dragging { background: var(--pocket-hover); border-style: solid; }
+html[data-skin="pocket"] #island :is(button,#today):not(:disabled):hover { background-color: var(--pocket-hover); color: var(--pocket-ink); }
+html[data-skin="pocket"] #island :is(nav .active,#days .today,#focusToggle,#saveEvent):not(:disabled):hover { background: var(--pocket-edge); color: #fffde8; }
+html[data-skin="pocket"] #island .controls .play:not(:disabled):hover { background: var(--pocket-hover); color: var(--pocket-ink); box-shadow: inset 1px 2px #ffffff60,2px 3px #52604750; }
+html[data-skin="pocket"] #island :is(button,input,select,textarea):focus-visible { outline: 2px solid var(--pocket-edge); outline-offset: 2px; }
+html[data-skin="pocket"] #vuMeter i { background: var(--pocket-edge); border-radius: 0; }
+html[data-skin="pocket"] #songProgress::-webkit-slider-runnable-track { background: linear-gradient(to right,var(--pocket-edge) 0 var(--progress,0%),#52604730 var(--progress,0%) 100%); border-radius: 0; }
+html[data-skin="pocket"] #songProgress::-webkit-slider-thumb { background: var(--pocket-ink); border-radius: 0; box-shadow: none; }
+html[data-skin="pocket"] #volumeLevel::-webkit-progress-value { background: var(--pocket-edge); }
+html[data-skin="pocket"] #filesProgress { accent-color: var(--pocket-edge); }
+html[data-skin="pocket"] footer { border-color: #52604750; font-size: 8px; letter-spacing: 1px; }
+html[data-skin="pocket"] #appearance::-webkit-scrollbar-thumb { background: var(--pocket-edge); }
+html[data-skin="pocket"] #appearance::-webkit-scrollbar-thumb:hover { background: var(--pocket-ink); }
+html[data-skin="pocket"] #island ::selection { background: var(--pocket-edge); color: #f4f5df; }
+html[data-skin="pocket"] #island #close svg { color: var(--pocket-edge); }
+html[data-skin="pocket"] #island :is(#filesDrop svg,#volumeNotice svg) { color: var(--pocket-edge); stroke: var(--pocket-edge); }
+html[data-skin="pocket"] :is(.bitaLogo,.weatherIcon) { filter: grayscale(1) sepia(.4); }

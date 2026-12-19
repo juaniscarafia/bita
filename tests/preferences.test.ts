@@ -134,3 +134,18 @@ test('guarda Terminal sin perder los demás ajustes', () => {
   assert.equal(restored.get().skin, 'pixel');
   assert.equal(restored.set(null).skin, 'classic');
 });
+
+test('Pocket se guarda sin modificar el acento ni las preferencias existentes', () => {
+  let saved: unknown;
+  const store = createPreferences({
+    save: (value) => {
+      saved = value;
+    },
+  });
+  store.set({ skin: 'pocket', accent: 'mint', timeFormat: '24h' });
+  const restored = createPreferences({ load: () => saved });
+  assert.equal(restored.get().skin, 'pocket');
+  assert.equal(restored.get().accent, 'mint');
+  assert.equal(restored.get().timeFormat, '24h');
+  assert.equal(restored.set(null).skin, 'classic');
+});

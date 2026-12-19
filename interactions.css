@@ -1,18 +1,18 @@
 /* Repeated island ID keeps these shared states above skin-specific ID rules. */
 /* Palette-aware controls shared by every skin. Swatches retain their preview colors. */
 html[data-skin] #island#island :is(.accentChoices button,.positionChoices button) {
-  background: color-mix(in srgb,rgb(var(--album-rgb)) 5%,#121216);
-  color: color-mix(in srgb,rgb(var(--album-rgb)) 70%,white);
+  background: color-mix(in srgb,rgb(var(--album-rgb)) 5%,var(--choice-surface,#121216));
+  color: var(--choice-ink,color-mix(in srgb,rgb(var(--album-rgb)) 70%,white));
 }
 html[data-skin] #island#island :is(.accentChoices button,.positionChoices button)[aria-pressed="true"] {
-  background: color-mix(in srgb,rgb(var(--album-rgb)) 18%,#121216);
-  color: rgb(var(--album-rgb));
+  background: color-mix(in srgb,rgb(var(--album-rgb)) 18%,var(--choice-surface,#121216));
+  color: var(--choice-ink,rgb(var(--album-rgb)));
   box-shadow: inset 0 0 0 1px rgb(var(--album-rgb));
 }
 html[data-skin] #island#island :is(.accentChoices button,.positionChoices button):not(:disabled):hover {
-  background: color-mix(in srgb,rgb(var(--album-rgb)) 26%,#121216);
-  color: color-mix(in srgb,rgb(var(--album-rgb)) 75%,white);
+  background: color-mix(in srgb,rgb(var(--album-rgb)) 26%,var(--choice-surface,#121216));
+  color: var(--choice-ink,color-mix(in srgb,rgb(var(--album-rgb)) 75%,white));
 }
 html[data-skin] #island#island :is(.accentChoices button,.positionChoices button):focus-visible {
-  outline: 2px solid rgb(var(--album-rgb));outline-offset:2px;
+  outline: 2px solid var(--choice-focus,rgb(var(--album-rgb)));outline-offset:2px;
 }

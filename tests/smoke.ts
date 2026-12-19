@@ -364,6 +364,26 @@ app.whenReady().then(async () => {
       if(!getComputedStyle(document.querySelector('#focusRing')).backgroundImage.includes('conic-gradient'))throw Error('Pixel pierde el progreso de enfoque');
       await savePreferences({accent:'amber'});
     })()`);
+    await win.webContents.executeJavaScript(`(async()=>{
+      await savePreferences({skin:'pocket'});
+      if(document.querySelector('#skinSelect').value!=='pocket')throw Error('No selecciona Pocket');
+      document.querySelectorAll('[data-tab]').forEach(button=>{button.click();if(document.getElementById(button.dataset.tab).hidden)throw Error('Pocket oculta pestaña');});
+      const canvas=document.createElement('canvas');canvas.width=1;canvas.height=1;const context=canvas.getContext('2d');
+      function luminance(color){context.clearRect(0,0,1,1);context.fillStyle=getComputedStyle(document.querySelector('#expanded')).backgroundColor;context.fillRect(0,0,1,1);context.fillStyle=color;context.fillRect(0,0,1,1);const rgb=Array.from(context.getImageData(0,0,1,1).data).slice(0,3).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;});return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722;}
+      let previous='';
+      for(const accent of ['violet','blue','mint','amber','album']) {
+        await savePreferences({accent});if(accent==='album'){albumTint='230,150,180';applyAccent();}
+        const border=getComputedStyle(document.querySelector('#filesDrop')).borderLeftColor;
+        if(border===previous)throw Error('Pocket bloquea el acento');previous=border;
+        for(const selector of ['#focusToggle','#filesDrop','#monitorSelect','#timeFormatSelect']) {
+          const style=getComputedStyle(document.querySelector(selector));const a=luminance(style.color),b=luminance(style.backgroundColor);const contrast=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+          if(contrast<4.5)throw Error('Contraste insuficiente en Pocket '+accent+' '+selector+': '+contrast);
+        }
+      }
+      if(!getComputedStyle(document.querySelector('#focusRing')).backgroundImage.includes('conic-gradient'))throw Error('Pocket pierde el progreso de enfoque');
+      await savePreferences({skin:'classic'});
+      if(getComputedStyle(document.querySelector('#expanded')).borderTopStyle!=='none'||document.documentElement.dataset.skin!=='classic')throw Error('Pocket no restaura Clásica');
+    })()`);
     win.webContents.debugger.attach('1.3');
     try {
       await win.webContents.debugger.sendCommand('DOM.enable');
@@ -389,7 +409,7 @@ app.whenReady().then(async () => {
           });
         }
       }
-      for (const skin of ['classic', 'pixel', 'terminal']) {
+      for (const skin of ['classic', 'pixel', 'terminal', 'pocket']) {
         let previousHover = '';
         for (const accent of ['violet', 'blue', 'mint', 'amber', 'album']) {
           await win.webContents.executeJavaScript(
@@ -426,9 +446,13 @@ app.whenReady().then(async () => {
       win.webContents.debugger.detach();
     }
     await win.webContents.executeJavaScript("savePreferences({skin:'classic'})");
-    if (process.argv.includes('--preview-pixel') || process.argv.includes('--preview-terminal')) {
+    if (
+      process.argv.includes('--preview-pixel') ||
+      process.argv.includes('--preview-terminal') ||
+      process.argv.includes('--preview-pocket')
+    ) {
       await win.webContents.executeJavaScript(
-        `(async()=>{await savePreferences({skin:'${process.argv.includes('--preview-terminal') ? 'terminal' : 'pixel'}'});expand(true);document.querySelector('[data-tab="music"]').click();showSpotify({available:true,title:'Tu canción',artist:'Tu artista',playing:true});})()`,
+        `(async()=>{await savePreferences({skin:'${process.argv.includes('--preview-pocket') ? 'pocket' : process.argv.includes('--preview-terminal') ? 'terminal' : 'pixel'}'});expand(true);document.querySelector('[data-tab="music"]').click();showSpotify({available:true,title:'Tu canción',artist:'Tu artista',playing:true});})()`,
       );
       await new Promise((resolve) => setTimeout(resolve, 250));
       const fs = await import('node:fs/promises');
@@ -436,9 +460,11 @@ app.whenReady().then(async () => {
         path.join(
           process.env.LOCALAPPDATA!,
           'Bita',
-          process.argv.includes('--preview-terminal')
-            ? 'terminal-preview.png'
-            : 'pixel-preview.png',
+          process.argv.includes('--preview-pocket')
+            ? 'pocket-preview.png'
+            : process.argv.includes('--preview-terminal')
+              ? 'terminal-preview.png'
+              : 'pixel-preview.png',
         ),
         (await win.webContents.capturePage()).toPNG(),
       );
