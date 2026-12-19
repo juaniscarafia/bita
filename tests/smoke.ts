@@ -135,6 +135,9 @@ app.whenReady().then(async () => {
       await new Promise(resolve=>setTimeout(resolve,50));if(document.querySelector('#appearance').hidden)throw Error('No abre Personalizar');
       await savePreferences({skin:'pixel'});
       if(document.documentElement.dataset.skin!=='pixel'||document.querySelector('#skinSelect').value!=='pixel')throw Error('No aplica Pixel');
+      await document.fonts.load('12px "Bita Pixel"','Música Calendario ñ á é í ó ú ü ¿¡');
+      if(!document.fonts.check('12px "Bita Pixel"')||![...document.fonts].some(font=>font.family==='Bita Pixel'&&font.status==='loaded'))throw Error('No carga la fuente Pixel local');
+      for(const selector of ['#clock','[data-tab="calendar"]','#journalText','#monitorSelect'])if(!getComputedStyle(document.querySelector(selector)).fontFamily.includes('Bita Pixel'))throw Error('Fuente Pixel no aplicada: '+selector);
       document.querySelectorAll('[data-tab]').forEach(button=>{button.click();const panel=document.getElementById(button.dataset.tab);if(panel.hidden)throw Error('Pixel oculta una pestaña');});
       if(getComputedStyle(document.querySelector('#island')).borderRadius!=='0px')throw Error('Pixel no cambia el borde');
       await savePreferences({skin:'terminal'});
@@ -144,6 +147,7 @@ app.whenReady().then(async () => {
       document.querySelectorAll('[data-tab]').forEach(button=>{button.click();if(document.getElementById(button.dataset.tab).hidden)throw Error('Terminal oculta pestaña');});
       await savePreferences({skin:'classic'});
       if(document.documentElement.dataset.skin!=='classic'||getComputedStyle(document.querySelector('#island')).borderBottomLeftRadius==='0px')throw Error('No recupera la piel original');
+      if(getComputedStyle(document.querySelector('#clock')).fontFamily.includes('Bita Pixel'))throw Error('La fuente Pixel afecta a Clásica');
       document.querySelector('#options');openPreferences();
       await savePreferences({timeFormat:'24h'});
       if(formatClock(new Date(2026,0,1,16,4))!=='16:04')throw Error('Formato 24 h incorrecto');
@@ -458,7 +462,8 @@ app.whenReady().then(async () => {
       await win.webContents.executeJavaScript(
         `(async()=>{await savePreferences({skin:'${process.argv.includes('--preview-synthwave') ? 'synthwave' : process.argv.includes('--preview-pocket') ? 'pocket' : process.argv.includes('--preview-terminal') ? 'terminal' : 'pixel'}'});expand(true);document.querySelector('[data-tab="music"]').click();showSpotify({available:true,title:'Tu canción',artist:'Tu artista',playing:true});})()`,
       );
-      await new Promise((resolve) => setTimeout(resolve, 250));
+      win.showInactive();
+      await new Promise((resolve) => setTimeout(resolve, 500));
       const fs = await import('node:fs/promises');
       await fs.writeFile(
         path.join(

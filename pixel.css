@@ -1,10 +1,17 @@
 /* Pixel is opt-in; Classic keeps the original styles. All resources work offline. */
+@font-face {
+  font-family: 'Bita Pixel';
+  src: url('assets/fonts/PixelifySans.ttf') format('truetype');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
 html[data-skin="pixel"] {
   --pixel-cyan: color-mix(in srgb, rgb(var(--album-rgb)) 65%, #70f5eb);
   --pixel-border: rgb(var(--album-rgb));
   --pixel-muted: color-mix(in srgb, rgb(var(--album-rgb)) 40%, #b4b4c4);
   --pixel-shadow: color-mix(in srgb, rgb(var(--album-rgb)) 28%, #131324);
-  font-family: 'Lucida Console', Consolas, monospace;
+  font-family: 'Bita Pixel', 'Lucida Console', Consolas, monospace;
   color: #eee9ff;
 }
 html[data-skin="pixel"] #island {

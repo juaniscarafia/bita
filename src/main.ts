@@ -105,7 +105,6 @@ else
     const windowPriority = keepWindowOnTop(win);
     win.on('show', windowPriority.restore);
     win.on('restore', windowPriority.restore);
-    win.on('blur', windowPriority.restore);
     win.on('closed', windowPriority.dispose);
     powerMonitor.on('resume', windowPriority.restore);
     powerMonitor.on('unlock-screen', windowPriority.restore);
