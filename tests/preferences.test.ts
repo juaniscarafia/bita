@@ -8,6 +8,7 @@ test('conserva color y posición y restaura los valores iniciales', () => {
   store.set({ position: 'right', compact: 'auto', songNotices: false, rotationSeconds: 15 });
   const restored = createPreferences({ load: () => saved });
   assert.deepEqual(restored.get(), {
+    skin: 'classic',
     timeFormat: '12h',
     monitorId: null,
     accent: 'mint',
@@ -17,6 +18,7 @@ test('conserva color y posición y restaura los valores iniciales', () => {
     rotationSeconds: 15,
   });
   assert.deepEqual(restored.set(null), {
+    skin: 'classic',
     timeFormat: '12h',
     monitorId: null,
     accent: 'album',
@@ -29,6 +31,7 @@ test('conserva color y posición y restaura los valores iniciales', () => {
 test('migra preferencias anteriores sin perder color ni posición', () => {
   const store = createPreferences({ load: () => ({ accent: 'blue', position: 'left' }) });
   assert.deepEqual(store.get(), {
+    skin: 'classic',
     timeFormat: '12h',
     monitorId: null,
     accent: 'blue',
@@ -97,4 +100,21 @@ test('guarda formato horario y conserva preferencias anteriores', () => {
   assert.equal(restored.get().accent, 'blue');
   assert.throws(() => restored.set({ timeFormat: 'invalid' }));
   assert.equal(restored.set(null).timeFormat, '12h');
+});
+
+test('la piel original es compatible con preferencias antiguas y Pixel se conserva al reiniciar', () => {
+  let saved: unknown;
+  const store = createPreferences({
+    load: () => ({ accent: 'mint', position: 'right' }),
+    save: (value) => {
+      saved = value;
+    },
+  });
+  assert.equal(store.get().skin, 'classic');
+  store.set({ skin: 'pixel' });
+  const restored = createPreferences({ load: () => saved });
+  assert.equal(restored.get().skin, 'pixel');
+  assert.equal(restored.get().accent, 'mint');
+  assert.throws(() => restored.set({ skin: 'unknown' }));
+  assert.equal(restored.set(null).skin, 'classic');
 });

@@ -6,6 +6,7 @@ interface PreferenceOptions {
 }
 
 const defaults: Preferences = {
+  skin: 'classic',
   timeFormat: '12h',
   monitorId: null,
   accent: 'album',
@@ -25,6 +26,7 @@ function createPreferences({ load = () => null, save = () => {} }: PreferenceOpt
   function validate(value: unknown): value is Preferences {
     return (
       isRecord(value) &&
+      (value.skin === 'classic' || value.skin === 'pixel') &&
       (value.timeFormat === '12h' || value.timeFormat === '24h') &&
       (value.monitorId === null ||
         (typeof value.monitorId === 'number' && Number.isSafeInteger(value.monitorId))) &&
@@ -41,6 +43,7 @@ function createPreferences({ load = () => null, save = () => {} }: PreferenceOpt
   }
   function clean(value: Preferences): Preferences {
     return {
+      skin: value.skin,
       timeFormat: value.timeFormat,
       monitorId: value.monitorId,
       accent: value.accent,

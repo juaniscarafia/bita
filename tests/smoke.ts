@@ -133,6 +133,13 @@ app.whenReady().then(async () => {
     win.webContents.send('preferences-open');
     await win.webContents.executeJavaScript(`(async()=>{
       await new Promise(resolve=>setTimeout(resolve,50));if(document.querySelector('#appearance').hidden)throw Error('No abre Personalizar');
+      await savePreferences({skin:'pixel'});
+      if(document.documentElement.dataset.skin!=='pixel'||document.querySelector('#skinSelect').value!=='pixel')throw Error('No aplica Pixel');
+      document.querySelectorAll('[data-tab]').forEach(button=>{button.click();const panel=document.getElementById(button.dataset.tab);if(panel.hidden)throw Error('Pixel oculta una pestaña');});
+      if(getComputedStyle(document.querySelector('#island')).borderRadius!=='0px')throw Error('Pixel no cambia el borde');
+      await savePreferences({skin:'classic'});
+      if(document.documentElement.dataset.skin!=='classic'||getComputedStyle(document.querySelector('#island')).borderBottomLeftRadius==='0px')throw Error('No recupera la piel original');
+      document.querySelector('#options');openPreferences();
       await savePreferences({timeFormat:'24h'});
       if(formatClock(new Date(2026,0,1,16,4))!=='16:04')throw Error('Formato 24 h incorrecto');
       if(formatClock(new Date(2026,0,1,0,4))!=='00:04')throw Error('Medianoche incorrecta');
@@ -147,7 +154,9 @@ app.whenReady().then(async () => {
       if(document.documentElement.style.getPropertyValue('--album-rgb')!=='139,191,255')throw Error('No aplica color');
       tintAlbum(null);if(document.documentElement.style.getPropertyValue('--album-rgb')!=='139,191,255')throw Error('Álbum sobrescribe color fijo');
       if(document.querySelector('[data-position="right"]').getAttribute('aria-pressed')!=='true')throw Error('No refleja posición');
+      document.querySelector('#appearance').scrollTop=document.querySelector('#appearance').scrollHeight;
       if(document.querySelector('#resetPreferences').getBoundingClientRect().bottom>document.querySelector('#appearance').getBoundingClientRect().bottom)throw Error('Preferencias desborda');
+      document.querySelector('#appearance').scrollTop=0;
       latestWeather={temperature:24,location:'Rafaela, Argentina',condition:'rain',description:'Lluvia',updatedAt:Date.now()};
       await savePreferences({compact:'weather',songNotices:false});
       showSpotify({available:true,title:'Tema que no debe reemplazar el clima',artist:'Artista',playing:true});
@@ -304,6 +313,17 @@ app.whenReady().then(async () => {
       await new Promise(resolve=>setTimeout(resolve,150));
       if(!document.querySelector('#filesResults').textContent.includes('elegido.txt'))throw Error('No permite elegir archivos');
     })()`);
+    if (process.argv.includes('--preview-pixel')) {
+      await win.webContents.executeJavaScript(
+        `(async()=>{await savePreferences({skin:'pixel'});expand(true);document.querySelector('[data-tab="music"]').click();showSpotify({available:true,title:'Tu canción',artist:'Tu artista',playing:true});})()`,
+      );
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      const fs = await import('node:fs/promises');
+      await fs.writeFile(
+        path.join(process.env.LOCALAPPDATA!, 'Bita', 'pixel-preview.png'),
+        (await win.webContents.capturePage()).toPNG(),
+      );
+    }
     if (errors.length) throw Error(errors.join('\n'));
     console.log(result);
     app.exit(0);

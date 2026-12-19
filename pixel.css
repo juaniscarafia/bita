@@ -1,0 +1,86 @@
+/* Pixel is opt-in; Classic keeps the original styles. All resources work offline. */
+html[data-skin="pixel"] {
+  --pixel-cyan: #70f5eb;
+  --pixel-border: #a99be4;
+  font-family: 'Lucida Console', Consolas, monospace;
+  color: #eee9ff;
+}
+html[data-skin="pixel"] #island {
+  background: linear-gradient(135deg, #1b1833, #0e1021 75%);
+  border: 2px solid var(--pixel-border);
+  border-top: 0;
+  border-radius: 0;
+  box-shadow: inset 0 -3px #45396d, inset 3px 0 #45396d, inset -3px 0 #45396d;
+  clip-path: polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 4px) calc(100% - 12px),calc(100% - 4px) calc(100% - 4px),calc(100% - 12px) calc(100% - 4px),calc(100% - 12px) 100%,12px 100%,12px calc(100% - 4px),4px calc(100% - 4px),4px calc(100% - 12px),0 calc(100% - 12px));
+}
+html[data-skin="pixel"] button,
+html[data-skin="pixel"] input,
+html[data-skin="pixel"] select,
+html[data-skin="pixel"] textarea { font-family: inherit; }
+html[data-skin="pixel"] nav {
+  border-radius: 0;
+  border: 1px solid #726293;
+  background: #0d1024;
+  gap: 1px;
+  padding: 3px 2px;
+}
+html[data-skin="pixel"] nav button { font-size: 9px; letter-spacing: -.35px; }
+html[data-skin="pixel"] nav button,
+html[data-skin="pixel"] #days button,
+html[data-skin="pixel"] .focusModes button,
+html[data-skin="pixel"] .positionChoices button,
+html[data-skin="pixel"] .accentChoices button,
+html[data-skin="pixel"] input,
+html[data-skin="pixel"] select,
+html[data-skin="pixel"] textarea,
+html[data-skin="pixel"] #filesDrop,
+html[data-skin="pixel"] #eventForm select,
+html[data-skin="pixel"] #eventForm input { border-radius: 0; }
+html[data-skin="pixel"] nav .active,
+html[data-skin="pixel"] #days .today {
+  background: #b9a7f3;
+  color: #1b1533;
+  box-shadow: inset -2px -2px #8270b2, inset 2px 2px #ded4ff;
+}
+html[data-skin="pixel"] .art {
+  border-radius: 0;
+  border: 2px solid #b8a7f1;
+  box-shadow: 4px 4px 0 #443a6b;
+  background: #201b39;
+  image-rendering: pixelated;
+  position: relative;
+}
+html[data-skin="pixel"] #miniCover,
+html[data-skin="pixel"] #noticeCover,
+html[data-skin="pixel"] #noticeArt { border-radius: 0; image-rendering: pixelated; }
+html[data-skin="pixel"] #compact { font-size: 11px; gap: 10px; }
+html[data-skin="pixel"] .eyebrow { color: #afa0cf; font-size: 9px; }
+html[data-skin="pixel"] .eyebrow::before { content: '✦ '; color: var(--pixel-cyan); }
+html[data-skin="pixel"] #trackTitle { font-weight: bold; font-size: 16px; }
+html[data-skin="pixel"] #island .controls .play {
+  border-radius: 0;
+  background: #171c32;
+  color: var(--pixel-cyan);
+  border: 2px solid #b5a5ed;
+  box-shadow: 3px 3px 0 #58497c;
+}
+html[data-skin="pixel"] .controls button { color: #c8b8ff; }
+html[data-skin="pixel"] .controls svg { shape-rendering: crispEdges; }
+html[data-skin="pixel"] #songProgress::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 0;
+  background: linear-gradient(to right,var(--pixel-cyan) 0 var(--progress,0%),#39324e var(--progress,0%) 100%);
+}
+html[data-skin="pixel"] #songProgress::-webkit-slider-thumb { border-radius: 0; background: #d5c9ff; box-shadow: none; margin-top: -2px; }
+html[data-skin="pixel"] #vuMeter i { border-radius: 0; background: var(--pixel-cyan); }
+html[data-skin="pixel"] #focusRing { border-radius: 0; border-color: #61557e; background: #121426; }
+html[data-skin="pixel"] #focusToggle,
+html[data-skin="pixel"] #saveEvent,
+html[data-skin="pixel"] #newEvent,
+html[data-skin="pixel"] #journalNew,
+html[data-skin="pixel"] #openEventNotice { border-radius: 0; box-shadow: 2px 2px 0 #54476e; }
+html[data-skin="pixel"] #filesDrop { border: 2px dashed #9482c3; background: #15192c; }
+html[data-skin="pixel"] #filesDrop.dragging { border-color: var(--pixel-cyan); background: #20303b; }
+html[data-skin="pixel"] footer { border-color: #6c5a8b; font-size: 9px; color: #ab9bc8; }
+html[data-skin="pixel"] footer button { color: #bdafd7; }
+html[data-skin="pixel"] #appearance::-webkit-scrollbar-thumb { background: #8171a4; border-radius: 0; }
