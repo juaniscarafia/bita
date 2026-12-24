@@ -7,6 +7,7 @@ const out = path.join(root, 'dist');
 await mkdir(out, { recursive: true });
 const browserScripts = new Set(['renderer.ts', 'journal-renderer.ts', 'files-renderer.ts']);
 const browserGlobals = new Map([
+  ['orbito.ts', 'BitaOrbito'],
   ['recurrence.ts', 'BitaRecurrence'],
   ['capsule-rotation.ts', 'BitaRotation'],
 ]);
@@ -43,6 +44,7 @@ for (const name of (await readdir(root)).filter(
   await cp(path.join(root, name), path.join(out, name));
 await cp(path.join(root, 'index.html'), path.join(out, 'index.html'));
 await cp(path.join(root, 'style.css'), path.join(out, 'style.css'));
+await cp(path.join(root, 'orbito.css'), path.join(out, 'orbito.css'));
 await cp(path.join(root, 'pixel.css'), path.join(out, 'pixel.css'));
 await cp(path.join(root, 'terminal.css'), path.join(out, 'terminal.css'));
 await cp(path.join(root, 'pocket.css'), path.join(out, 'pocket.css'));

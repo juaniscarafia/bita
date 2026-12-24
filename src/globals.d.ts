@@ -23,3 +23,5 @@ interface Window {
   bitaMeter: { subscribe(callback: (level: AudioLevel) => void): () => void };
   bitaAudio: { adjust(delta: number): Promise<number | null> };
 }
+
+declare const BitaOrbito: typeof import('./orbito');

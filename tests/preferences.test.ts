@@ -8,6 +8,7 @@ test('conserva color y posición y restaura los valores iniciales', () => {
   store.set({ position: 'right', compact: 'auto', songNotices: false, rotationSeconds: 15 });
   const restored = createPreferences({ load: () => saved });
   assert.deepEqual(restored.get(), {
+    orbito: true,
     skin: 'classic',
     timeFormat: '12h',
     monitorId: null,
@@ -18,6 +19,7 @@ test('conserva color y posición y restaura los valores iniciales', () => {
     rotationSeconds: 15,
   });
   assert.deepEqual(restored.set(null), {
+    orbito: true,
     skin: 'classic',
     timeFormat: '12h',
     monitorId: null,
@@ -31,6 +33,7 @@ test('conserva color y posición y restaura los valores iniciales', () => {
 test('migra preferencias anteriores sin perder color ni posición', () => {
   const store = createPreferences({ load: () => ({ accent: 'blue', position: 'left' }) });
   assert.deepEqual(store.get(), {
+    orbito: true,
     skin: 'classic',
     timeFormat: '12h',
     monitorId: null,
@@ -162,4 +165,21 @@ test('Synthwave conserva su selección y el acento al reiniciar', () => {
   assert.equal(restored.get().skin, 'synthwave');
   assert.equal(restored.get().accent, 'blue');
   assert.equal(restored.set(null).skin, 'classic');
+});
+
+test('Órbito se puede ocultar, se conserva al reiniciar y migra preferencias antiguas', () => {
+  let saved: unknown;
+  const store = createPreferences({
+    load: () => ({ accent: 'mint', skin: 'pixel' }),
+    save: (value) => {
+      saved = value;
+    },
+  });
+  assert.equal(store.get().orbito, true);
+  store.set({ orbito: false });
+  const restored = createPreferences({ load: () => saved });
+  assert.equal(restored.get().orbito, false);
+  assert.equal(restored.get().accent, 'mint');
+  assert.throws(() => restored.set({ orbito: 'yes' }));
+  assert.equal(restored.set(null).orbito, true);
 });

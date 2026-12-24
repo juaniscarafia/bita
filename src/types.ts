@@ -24,6 +24,7 @@ export interface CalendarInput {
 }
 export type CalendarAction = 'list' | 'upsert' | 'remove' | 'undo' | 'acknowledge';
 export interface Preferences {
+  orbito: boolean;
   skin: 'classic' | 'pixel' | 'terminal' | 'pocket' | 'synthwave';
   timeFormat: '12h' | '24h';
   monitorId: number | null;

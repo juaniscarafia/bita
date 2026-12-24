@@ -108,7 +108,9 @@ app.whenReady().then(async () => {
       document.querySelector('[data-tab="calendar"]').click();
       showSpotify({available:true,title:'Tema de prueba',artist:'Artista',playing:true,cover:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg=='});
       check(document.querySelector('#trackTitle').textContent==='Tema de prueba','No muestra canción');
-      check(!document.querySelector('#miniCover').hidden,'No muestra miniportada');
+      check(!document.querySelector('#orbito').hidden&&document.querySelector('#miniCover').hidden,'Órbito no reemplaza la miniportada');
+      showPreferences({orbito:false});check(!document.querySelector('#miniCover').hidden,'No recupera miniportada al ocultar Órbito');
+      showPreferences({orbito:true});
       check(document.querySelector('[data-media="play"]').getAttribute('aria-label')==='Pausar','Estado incorrecto');
       check(!document.querySelector('.iconPause').hasAttribute('hidden')&&document.querySelector('.iconPlay').hasAttribute('hidden'),'Iconos de reproducción incorrectos');
       showSpotify({available:false});
@@ -388,10 +390,59 @@ app.whenReady().then(async () => {
       await savePreferences({skin:'classic'});
       if(getComputedStyle(document.querySelector('#expanded')).borderTopStyle!=='none'||document.documentElement.dataset.skin!=='classic')throw Error('Pocket no restaura Clásica');
     })()`);
+    await win.webContents.executeJavaScript(`(async()=>{
+      await savePreferences({orbito:true});
+      orbitoActivity.happyUntil=0;orbitoActivity.lastInteraction=Date.now();capsuleHovered=false;
+      showSpotify({available:true,title:'Con Órbito',playing:true});
+      if(document.querySelector('#orbito').dataset.mood!=='music')throw Error('Órbito no escucha Spotify');
+      showFocus({mode:'focus',duration:1500,remaining:1000,running:true});
+      if(document.querySelector('#orbito').dataset.mood!=='focus')throw Error('Órbito no entra en enfoque');
+      updateEventReminders([{id:'orbito-check',title:'Prueba',start:Date.now(),reminderPending:true,reminderMinutes:0}]);
+      if(document.querySelector('#orbito').dataset.mood!=='reminder')throw Error('Órbito no reconoce recordatorios');
+      setOrbitoTransfer(true);
+      if(document.querySelector('#orbito').dataset.mood!=='transfer')throw Error('Órbito no indica la copia');
+      setOrbitoTransfer(false);
+      if(document.querySelector('#orbito').dataset.mood!=='reminder')throw Error('Órbito pierde recordatorio al terminar copia');
+      updateEventReminders([]);showFocus({mode:'focus',duration:1500,remaining:1500,running:false});showSpotify({available:false});
+      setOrbitoTransfer(false,true);if(document.querySelector('#orbito').dataset.mood!=='happy')throw Error('Órbito no celebra');
+      orbitoActivity.happyUntil=0;orbitoActivity.lastInteraction=Date.now()-121000;renderOrbito();
+      if(document.querySelector('#orbito').dataset.mood!=='sleep')throw Error('Órbito no descansa');
+      capsuleHovered=true;renderOrbito();if(document.querySelector('#orbito').dataset.mood!=='curious')throw Error('Órbito no despierta');
+      capsuleHovered=false;orbitoActivity.lastInteraction=Date.now();renderOrbito();
+      if(document.querySelector('#orbito').dataset.mood!=='calm')throw Error('Órbito no vuelve al reposo');
+      for(const skin of ['classic','pixel','terminal','pocket','synthwave']) {
+        await savePreferences({skin,accent:'mint'});expand(false);
+        const body=document.querySelector('#orbito .orbito-art path[fill="var(--orbito-body)"]');
+        const oldColor=getComputedStyle(body).fill+getComputedStyle(body).stroke;
+        await savePreferences({accent:'blue'});if(getComputedStyle(body).fill+getComputedStyle(body).stroke===oldColor)throw Error('Órbito no sigue el acento en '+skin);
+        for(const mood of Object.keys(BitaOrbito.labels)) {
+          document.querySelector('#orbito').dataset.mood=mood;
+          const face=document.querySelector('#orbito .face-'+(mood==='calm'||mood==='reminder'||mood==='transfer'?'calm':mood));
+          if(getComputedStyle(face).display==='none')throw Error('Expresión oculta: '+skin+' '+mood);
+        }
+        renderOrbito();
+        const box=document.querySelector('#orbito').getBoundingClientRect(),capsule=document.querySelector('#compact').getBoundingClientRect();
+        if(box.width!==32||box.left<capsule.left||box.right>capsule.right)throw Error('Órbito desborda '+skin);
+        if(Math.abs(box.left-capsule.left-12-parseFloat(getComputedStyle(document.querySelector('#compact')).borderLeftWidth))>1)throw Error('Órbito no queda a la izquierda en '+skin);
+        for(const title of ['A','Un título mucho más largo de una canción']) {
+          document.querySelector('#compactTrack').textContent=title;
+          if(Math.abs(document.querySelector('#orbito').getBoundingClientRect().left-box.left)>1)throw Error('Órbito se desplaza con el contenido');
+        }
+      }
+      await savePreferences({orbito:false});if(!document.querySelector('#orbito').hidden||document.querySelector('.brand').hidden)throw Error('No permite ocultar Órbito');
+      await savePreferences({orbito:true});if(!document.querySelector('#orbitoEnabled').checked||document.querySelector('#orbito').hidden)throw Error('No permite mostrar Órbito');
+    })()`);
     win.webContents.debugger.attach('1.3');
     try {
       await win.webContents.debugger.sendCommand('DOM.enable');
       await win.webContents.debugger.sendCommand('CSS.enable');
+      await win.webContents.debugger.sendCommand('Emulation.setEmulatedMedia', {
+        features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+      });
+      await win.webContents.executeJavaScript(
+        `(()=>{if(getComputedStyle(document.querySelector('#orbito .orbito-float')).animationName!=='none')throw Error('Órbito ignora reducir movimiento');})()`,
+      );
+      await win.webContents.debugger.sendCommand('Emulation.setEmulatedMedia', { features: [] });
       const { root } = await win.webContents.debugger.sendCommand('DOM.getDocument');
       for (const skin of ['terminal', 'pixel', 'synthwave']) {
         await win.webContents.executeJavaScript(`savePreferences({skin:'${skin}',accent:'amber'})`);

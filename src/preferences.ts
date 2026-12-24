@@ -6,6 +6,7 @@ interface PreferenceOptions {
 }
 
 const defaults: Preferences = {
+  orbito: true,
   skin: 'classic',
   timeFormat: '12h',
   monitorId: null,
@@ -26,6 +27,7 @@ function createPreferences({ load = () => null, save = () => {} }: PreferenceOpt
   function validate(value: unknown): value is Preferences {
     return (
       isRecord(value) &&
+      typeof value.orbito === 'boolean' &&
       (value.skin === 'classic' ||
         value.skin === 'pixel' ||
         value.skin === 'terminal' ||
@@ -47,6 +49,7 @@ function createPreferences({ load = () => null, save = () => {} }: PreferenceOpt
   }
   function clean(value: Preferences): Preferences {
     return {
+      orbito: value.orbito,
       skin: value.skin,
       timeFormat: value.timeFormat,
       monitorId: value.monitorId,

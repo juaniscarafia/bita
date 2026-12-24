@@ -23,6 +23,7 @@
   async function send(files?: File[]) {
     if (busy) return;
     busy = true;
+    setOrbitoTransfer(true);
     drop.disabled = true;
     retry.hidden = true;
     results.replaceChildren();
@@ -40,6 +41,7 @@
         results.append(li);
       }
       const count = response.length - failures.length;
+      if (count > 0) setOrbitoTransfer(true, true);
       status.textContent = response.length
         ? `${count} archivo(s) copiado(s)${failures.length ? ` · ${failures.length} fallido(s). Podés volver a elegirlos.` : '. Listo.'}`
         : 'Selección cancelada.';
@@ -48,6 +50,7 @@
       status.textContent = errorText(error);
     } finally {
       busy = false;
+      setOrbitoTransfer(false);
       drop.disabled = false;
       progress.hidden = true;
       retry.hidden = !failed.length;

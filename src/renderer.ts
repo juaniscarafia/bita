@@ -3,6 +3,7 @@ interface BitaDomMap {
   '#monitorSelect': HTMLSelectElement;
   '#timeFormatSelect': HTMLSelectElement;
   '#skinSelect': HTMLSelectElement;
+  '#orbitoEnabled': HTMLInputElement;
   '#compact': HTMLButtonElement;
   '#miniCover': HTMLImageElement;
   '#compactTrack': HTMLElement;
@@ -208,6 +209,12 @@ skinControls.className = 'monitorControls';
 skinControls.innerHTML =
   '<label for="skinSelect" class="settingLabel">PIEL DE BITA</label><select id="skinSelect"><option value="classic">Clásica · original</option><option value="pixel">Pixel · retro violeta y cian</option><option value="terminal">Terminal · retro</option><option value="pocket">Pocket · consola portátil</option><option value="synthwave">Synthwave · neón retro</option></select>';
 $('.accentChoices').previousElementSibling!.before(skinControls);
+const orbitoPreference = document.createElement('label');
+orbitoPreference.className = 'orbitoPreference';
+orbitoPreference.innerHTML =
+  '<input id="orbitoEnabled" type="checkbox">Mostrar a Órbito en la cápsula';
+skinControls.after(orbitoPreference);
+$('#orbitoEnabled').onchange = () => savePreferences({ orbito: $('#orbitoEnabled').checked });
 $('#skinSelect').onchange = () =>
   savePreferences({ skin: $('#skinSelect').value as Preferences['skin'] });
 const timeControls = document.createElement('div');
@@ -227,6 +234,7 @@ function formatClock(date: Date) {
 window.bitaPreferences.onDisplays(showDisplayChoices);
 refreshDisplayChoices();
 let appearancePreferences: Preferences = {
+    orbito: true,
     skin: 'classic',
     timeFormat: '12h',
     monitorId: null,
@@ -241,6 +249,44 @@ let latestWeather: WeatherData | null = null,
   latestWeatherError = false,
   compactMedia: SpotifyState | null = null,
   compactEvents: CalendarEvent[] = [];
+const orbitoActivity: import('./orbito').Activity = {
+  transfer: false,
+  reminders: false,
+  focusing: false,
+  playing: false,
+  hovered: false,
+  lastInteraction: Date.now(),
+  happyUntil: 0,
+};
+const orbitoElement = document.createElement('span');
+orbitoElement.id = 'orbito';
+orbitoElement.setAttribute('role', 'img');
+orbitoElement.innerHTML = BitaOrbito.art;
+$('#compact').prepend(orbitoElement);
+function renderOrbito() {
+  orbitoElement.hidden = !appearancePreferences.orbito;
+  orbitoElement.dataset.paused = String(document.hidden);
+  if (!appearancePreferences.orbito) return;
+  orbitoActivity.playing = compactMedia?.available === true && compactMedia.playing === true;
+  orbitoActivity.hovered = capsuleHovered;
+  const mood = BitaOrbito.mood(orbitoActivity, Date.now());
+  if (orbitoElement.dataset.mood !== mood) {
+    orbitoElement.dataset.mood = mood;
+    orbitoElement.setAttribute('aria-label', 'Órbito · ' + BitaOrbito.labels[mood]);
+  }
+  $('.brand').hidden = true;
+  $('#miniCover').hidden = true;
+}
+function setOrbitoTransfer(active: boolean, success = false) {
+  orbitoActivity.transfer = active;
+  if (success) orbitoActivity.happyUntil = Date.now() + 4000;
+  renderOrbito();
+}
+for (const name of ['pointerdown', 'keydown'] as const)
+  $('#island').addEventListener(name, () => {
+    orbitoActivity.lastInteraction = Date.now();
+    renderOrbito();
+  });
 const capsuleRotation = BitaRotation.createRotation();
 let capsuleHovered = false,
   displayedCompactMode: CompactMode = 'music',
@@ -284,6 +330,7 @@ function showPreferences(preferences: Partial<Preferences>) {
   )
     capsuleRotation.reset(next.rotationSeconds * 1000);
   appearancePreferences = next;
+  $('#orbitoEnabled').checked = next.orbito;
   document.documentElement.dataset.skin = next.skin;
   $('#skinSelect').value = next.skin;
   $('#timeFormatSelect').value = next.timeFormat;
@@ -407,6 +454,7 @@ function renderCompact() {
       tooltip = new Date().toLocaleDateString('es-AR', { dateStyle: 'full' });
     }
   }
+  renderOrbito();
   $('#compact').title = tooltip + ' · Clic para abrir · Rueda: volumen de Windows';
   if (
     previousCompactMode !== mode &&
@@ -531,6 +579,10 @@ focusBadge.hidden = true;
 focusBadge.title = 'Temporizador · Ver en Enfoque';
 $('#clock').after(focusBadge);
 function showFocus(state: FocusState) {
+  if (orbitoActivity.focusing && state.remaining === 0)
+    orbitoActivity.happyUntil = Date.now() + 4000;
+  orbitoActivity.focusing = state.running && state.mode === 'focus';
+  renderOrbito();
   const labels = { focus: 'Concentración', short: 'Descanso corto', long: 'Descanso largo' };
   $('#focusTime').textContent = formatTime(state.remaining);
   $('#focusLabel').textContent = labels[state.mode];
@@ -712,6 +764,8 @@ function updateEventReminders(events: CalendarEvent[]) {
   renderEventNotice();
 }
 function renderEventNotice() {
+  orbitoActivity.reminders = eventReminders.length > 0;
+  renderOrbito();
   const event = eventReminders.find((event) => event.id === activeReminderId);
   $('#eventNotice').hidden = expanded || !event;
   if (!event) return;
