@@ -3,6 +3,9 @@ export interface RecurrenceEvent {
   id: string;
   title: string;
   start: number;
+  /** Exclusive end for all-day events. The date picker presents the last included day. */
+  end?: number;
+  allDay?: boolean;
   recurrence?: RecurrenceRule;
   seriesStart?: number;
 }
@@ -19,6 +22,8 @@ export interface CalendarInput {
   id?: string | null;
   title: string;
   start: number;
+  end?: number;
+  allDay?: boolean;
   reminderMinutes: number;
   recurrence?: RecurrenceRule;
 }

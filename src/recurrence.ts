@@ -30,7 +30,10 @@ function occurrencesBetween<T extends RecurrenceEvent>(
       result.push({ ...event, start: time, seriesStart: event.start });
   };
   if (rule === 'none') {
-    add(event.start);
+    if (event.allDay && typeof event.end === 'number' && event.end > event.start) {
+      if (event.start <= to && event.end > from && limit > 0)
+        result.push({ ...event, seriesStart: event.start });
+    } else add(event.start);
     return result;
   }
   const low = new Date(Math.max(from, event.start)),

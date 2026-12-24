@@ -3,6 +3,113 @@ import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
 import { createEvents } from '../src/calendar-events';
 const input = { title: 'Reunión', start: 3600000, reminderMinutes: 10 };
+
+const midnight = (day: number) => new Date(2027, 0, day).getTime();
+const vacation = {
+  title: 'Vacaciones',
+  start: midnight(18),
+  end: midnight(23),
+  allDay: true,
+  recurrence: 'none',
+  reminderMinutes: -1,
+};
+test('un rango se guarda como un solo evento y se puede editar, eliminar y recuperar completo', () => {
+  let saved: CalendarEvent[] = [];
+  const store = createEvents({
+    now: () => midnight(1),
+    save: (events) => {
+      saved = JSON.parse(JSON.stringify(events));
+    },
+  });
+  const [created] = store.command('upsert', vacation);
+  assert.equal(saved.length, 1);
+  assert.equal(created.end, midnight(23));
+  const restored = createEvents({ now: () => midnight(1), load: () => saved });
+  const [edited] = restored.command('upsert', {
+    ...created,
+    title: 'Vacaciones extendidas',
+    end: midnight(25),
+  });
+  assert.equal(edited.id, created.id);
+  assert.equal(edited.end, midnight(25));
+  restored.command('remove', created.id);
+  assert.equal(restored.command('list').length, 0);
+  const [undone] = restored.command('undo');
+  assert.equal(undone.start, vacation.start);
+  assert.equal(undone.end, midnight(25));
+});
+
+test('el rango incluye hoy aunque haya comenzado, pero rechaza rangos terminados o inválidos', () => {
+  const store = createEvents({ now: () => midnight(20) });
+  assert.equal(store.command('upsert', vacation).length, 1);
+  assert.throws(() => store.command('upsert', { ...vacation, end: midnight(17) }), /Hasta/);
+  assert.throws(() => store.command('upsert', { ...vacation, end: undefined }), /Hasta/);
+  assert.throws(() => store.command('upsert', { ...vacation, end: Infinity }), /Hasta/);
+  assert.throws(() => store.command('upsert', { ...vacation, end: midnight(23) + 1000 }), /Hasta/);
+  assert.throws(() => store.command('upsert', { ...vacation, end: midnight(19) }), /futuras/);
+  assert.throws(() => store.command('upsert', { ...vacation, recurrence: 'daily' }), /repetición/);
+  assert.throws(() => store.command('upsert', { ...vacation, allDay: false }), /Hasta/);
+});
+
+test('un rango con aviso notifica una sola vez, aunque dure varios días', () => {
+  let time = midnight(17),
+    notices = 0;
+  const store = createEvents({
+    now: () => time,
+    onReminder: () => {
+      notices++;
+    },
+  });
+  const [range] = store.command('upsert', { ...vacation, reminderMinutes: 0 });
+  time = midnight(18);
+  store.tick();
+  assert.equal(notices, 1);
+  assert.equal(store.reminders().length, 1);
+  time = midnight(20);
+  store.tick();
+  assert.equal(notices, 1);
+  store.command('upsert', { ...range, end: midnight(25) });
+  store.tick();
+  assert.equal(notices, 1);
+  store.command('acknowledge', range.id);
+  time = midnight(22);
+  store.tick();
+  assert.equal(store.reminders().length, 0);
+});
+
+test('sin aviso no genera notificaciones ni tarjetas y se mantienen los eventos anteriores', () => {
+  let time = midnight(1),
+    notices = 0;
+  const legacy = {
+    id: 'legacy',
+    title: 'Evento anterior',
+    start: midnight(19) + 3600000,
+    reminderMinutes: 10,
+  };
+  const store = createEvents({
+    now: () => time,
+    load: () => [legacy],
+    onReminder: () => {
+      notices++;
+    },
+  });
+  store.command('upsert', vacation);
+  time = midnight(18);
+  store.tick();
+  assert.equal(notices, 0);
+  assert.equal(store.reminders().length, 0);
+  const previous = store.command('list').find((e) => e.id === 'legacy')!;
+  assert.equal(previous.allDay, undefined);
+  assert.equal(previous.end, undefined);
+  const changed = store.command('upsert', {
+    ...vacation,
+    id: store.command('list').find((e) => e.allDay)!.id,
+    allDay: false,
+    end: undefined,
+    start: midnight(21) + 3600000,
+  });
+  assert.equal(changed.filter((e) => e.allDay).length, 0);
+});
 test('guarda, edita, elimina y permite deshacer', () => {
   let saved: CalendarEvent[] = [];
   const s = createEvents({ now: () => 0, save: (data: CalendarEvent[]) => (saved = data) });

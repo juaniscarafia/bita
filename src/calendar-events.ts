@@ -8,7 +8,27 @@ interface EventOptions {
 }
 import { randomUUID } from 'node:crypto';
 import { rules, nextOccurrence, occurrencesBetween } from './recurrence';
-const reminders = [0, 5, 10, 15, 30];
+const reminders = [-1, 0, 5, 10, 15, 30];
+function dayBoundary(time: number) {
+  const date = new Date(time);
+  return (
+    Number.isFinite(time) &&
+    time === new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
+  );
+}
+function validRange(value: Record<string, unknown>) {
+  if (value.end === undefined) return value.allDay === undefined || value.allDay === false;
+  return (
+    value.allDay === true &&
+    typeof value.start === 'number' &&
+    typeof value.end === 'number' &&
+    value.end > value.start &&
+    Number.isFinite(new Date(value.end).getTime()) &&
+    dayBoundary(value.start) &&
+    dayBoundary(value.end) &&
+    (!value.recurrence || value.recurrence === 'none')
+  );
+}
 function createEvents({
   load = () => [],
   save = () => {},
@@ -26,6 +46,7 @@ function createEvents({
       e.title.length <= 120 &&
       Number.isFinite(e.start) &&
       Number.isFinite(new Date(e.start as number).getTime()) &&
+      validRange(e) &&
       typeof e.reminderMinutes === 'number' &&
       reminders.includes(e.reminderMinutes)
     );
@@ -85,14 +106,21 @@ function createEvents({
         id: previous?.id || randomUUID(),
         title: typeof data?.title === 'string' ? data.title.trim() : '',
         start: data?.start,
+        ...(data.end !== undefined ? { end: data.end } : {}),
+        ...(data.allDay !== undefined ? { allDay: data.allDay } : {}),
         reminderMinutes: data?.reminderMinutes,
         recurrence: data?.recurrence ?? 'none',
       };
+      if (!validRange(event))
+        throw Error(
+          'Revisá el rango: la fecha Hasta debe ser igual o posterior a Desde. Los eventos de todo el día no admiten repetición.',
+        );
       if (!valid(event)) throw Error('Completá el título, la fecha y la hora.');
       if (!rules.includes(event.recurrence)) throw Error('Elegí una repetición válida.');
       if (
         event.start <= now() &&
         event.recurrence === 'none' &&
+        !(event.allDay && typeof event.end === 'number' && event.end > now()) &&
         !(previous && event.start === previous.start)
       )
         throw Error('Elegí una fecha y hora futuras.');
@@ -100,6 +128,7 @@ function createEvents({
       const same =
         previous &&
         previous.start === event.start &&
+        !!previous.allDay === !!event.allDay &&
         previous.reminderMinutes === event.reminderMinutes &&
         (previous.recurrence || 'none') === event.recurrence;
       event.notified = same ? previous.notified === true : false;
@@ -149,6 +178,7 @@ function createEvents({
       notices: CalendarEvent[] = [];
     let changed = false;
     const next = events.map((event) => {
+      if (event.reminderMinutes === -1) return event;
       if (!event.recurrence || event.recurrence === 'none') {
         if (event.notified || time < event.start - event.reminderMinutes * 60000) return event;
         changed = true;

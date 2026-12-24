@@ -74,6 +74,7 @@ interface BitaDomMap {
   '#holidayStatus': HTMLElement;
   '#holidayDetails': HTMLElement;
   '#holidaysRefresh': HTMLButtonElement;
+  '#rangeLegend': HTMLElement;
   '#nextEvent': HTMLElement;
   '#agendaDate': HTMLElement;
   '#newEvent': HTMLButtonElement;
@@ -82,6 +83,10 @@ interface BitaDomMap {
   '#eventForm': HTMLFormElement;
   '#eventTitle': HTMLInputElement;
   '#eventDate': HTMLInputElement;
+  '#eventAllDay': HTMLInputElement;
+  '#eventEndDate': HTMLInputElement;
+  '#eventEndField': HTMLElement;
+  '#eventTimeField': HTMLElement;
   '#eventTime': HTMLInputElement;
   '#eventReminder': HTMLSelectElement;
   '#eventError': HTMLElement;
@@ -116,7 +121,7 @@ function $<S extends string>(
   return element as S extends keyof BitaDomMap ? BitaDomMap[S] : HTMLElement;
 }
 function errorMessage(error: unknown): string {
-  return error instanceof Error ? errorMessage(error) : String(error);
+  return error instanceof Error ? error.message : String(error);
 }
 let expanded = false,
   view = new Date(),
@@ -145,6 +150,12 @@ function showAudioLevel(sample: AudioLevel) {
 window.bitaMeter?.subscribe(showAudioLevel);
 $('label[for="eventReminder"]').before($('#eventRecurrenceTemplate').content.cloneNode(true));
 function recurrenceHint() {
+  if ($('#eventAllDay').checked) {
+    $('label[for="eventDate"]').textContent = 'Desde';
+    $('#recurrenceHint').textContent =
+      'Un solo evento para todo el rango. Hasta incluye el último día; el aviso, si lo activás, se envía una sola vez al inicio.';
+    return;
+  }
   const rule = $('#eventRecurrence').value;
   $('label[for="eventDate"]').textContent = rule === 'none' ? 'Fecha' : 'Inicio de serie';
   $('#recurrenceHint').textContent =
@@ -155,6 +166,32 @@ function recurrenceHint() {
         : 'La fecha elegida inicia la serie, sin fecha de fin. Editar o eliminar afecta todas las repeticiones.';
 }
 $('#eventRecurrence').onchange = recurrenceHint;
+function syncEventRange() {
+  const allDay = $('#eventAllDay').checked;
+  $('#eventTimeField').hidden = allDay;
+  $('#eventTime').disabled = allDay;
+  $('#eventTime').required = !allDay;
+  $('#eventEndField').hidden = !allDay;
+  $('#eventEndDate').disabled = !allDay;
+  $('#eventEndDate').required = allDay;
+  $('#eventEndDate').min = $('#eventDate').value;
+  $('#eventRecurrence').disabled = allDay;
+  if (allDay) $('#eventRecurrence').value = 'none';
+  recurrenceHint();
+}
+$('#eventAllDay').onchange = () => {
+  if ($('#eventAllDay').checked) {
+    $('#eventReminder').value = '-1';
+    if (!$('#eventEndDate').value || $('#eventEndDate').value < $('#eventDate').value)
+      $('#eventEndDate').value = $('#eventDate').value;
+  }
+  syncEventRange();
+};
+$('#eventDate').onchange = () => {
+  if ($('#eventEndDate').value < $('#eventDate').value)
+    $('#eventEndDate').value = $('#eventDate').value;
+  syncEventRange();
+};
 $('#preferenceStatus').before($('#capsulePreferencesTemplate').content.cloneNode(true));
 const monitorControls = document.createElement('div');
 monitorControls.className = 'monitorControls';
@@ -308,7 +345,11 @@ function availableCompactModes(): CompactMode[] {
     ...(compactMedia?.available ? ['music' as const] : []),
     ...(latestWeather ? ['weather' as const] : []),
     'date',
-    ...(compactEvents.some((e) => e.start >= Date.now()) ? ['event' as const] : []),
+    ...(compactEvents.some(
+      (e) => e.start >= Date.now() || (e.end !== undefined && e.end > Date.now()),
+    )
+      ? ['event' as const]
+      : []),
   ];
 }
 const accentColors = {
@@ -439,9 +480,18 @@ function renderCompact() {
           })
         : 'Abrí Clima para consultar tu ubicación';
     } else if (mode === 'event') {
-      const next = compactEvents.find((e) => e.start >= Date.now());
+      const next = compactEvents.find(
+        (e) => e.start >= Date.now() || (e.end !== undefined && e.end > Date.now()),
+      );
       title.textContent = next
-        ? new Date(next.start).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) +
+        ? (next.allDay
+            ? next.start <= Date.now()
+              ? 'En curso'
+              : new Date(next.start).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })
+            : new Date(next.start).toLocaleTimeString('es-AR', {
+                hour: '2-digit',
+                minute: '2-digit',
+              })) +
           ' · ' +
           next.title
         : 'Sin próximos eventos';
@@ -777,13 +827,15 @@ function renderEventNotice() {
       ? 'RECORDATORIO'
       : eventReminders.length + ' RECORDATORIOS PENDIENTES';
   $('#eventNoticeTitle').textContent = event.title;
-  $('#eventNoticeTime').textContent = new Date(event.start).toLocaleString('es-AR', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  $('#eventNoticeTime').textContent = event.allDay
+    ? 'Todo el día · ' + eventRangeLabel(event)
+    : new Date(event.start).toLocaleString('es-AR', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
   if (!expanded) hideSongNotice();
 }
 async function acknowledgeEventReminder(open: boolean) {
@@ -905,6 +957,29 @@ function calendar() {
   const monthEvents = calendarEvents.flatMap((event) =>
     BitaRecurrence.occurrencesBetween(event, monthFrom, monthTo),
   );
+  const ranges = monthEvents
+    .filter((event) => {
+      if (!event.allDay || event.end === undefined) return false;
+      const nextDay = new Date(event.start);
+      nextDay.setDate(nextDay.getDate() + 1);
+      return event.end > nextDay.getTime();
+    })
+    .sort((a, b) => a.start - b.start || a.id.localeCompare(b.id));
+  const rangeIncludes = (event: CalendarEvent, date: Date) =>
+    event.start < new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1).getTime() &&
+    event.end !== undefined &&
+    event.end > date.getTime();
+  const selectedRange = ranges.find((event) =>
+    rangeIncludes(
+      event,
+      new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate()),
+    ),
+  );
+  const rangeForDate = (date: Date) =>
+    selectedRange && rangeIncludes(selectedRange, date)
+      ? selectedRange
+      : ranges.find((event) => rangeIncludes(event, date));
+  $('#rangeLegend').hidden = ranges.length === 0;
   const offset = (new Date(y, m, 1).getDay() + 6) % 7;
   for (let i = 0; i < offset; i++) $('#days').append(document.createElement('span'));
   for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) {
@@ -923,7 +998,46 @@ function calendar() {
       cell.setAttribute('aria-label', cell.getAttribute('aria-label') + ' · ' + cell.title);
     }
     if (key === dateKey(now)) cell.classList.add('today');
-    if (monthEvents.some((e) => dateKey(new Date(e.start)) === key)) cell.classList.add('hasEvent');
+    if (
+      monthEvents.some((e) =>
+        e.allDay && e.end !== undefined
+          ? e.start < new Date(y, m, d + 1).getTime() && e.end > date.getTime()
+          : dateKey(new Date(e.start)) === key,
+      )
+    )
+      cell.classList.add('hasEvent');
+    const range = rangeForDate(date);
+    if (range) {
+      cell.classList.add('hasRange');
+      cell.dataset.rangeId = range.id;
+      const previous = new Date(y, m, d - 1),
+        next = new Date(y, m, d + 1);
+      if (d === 1 || date.getDay() === 1 || rangeForDate(previous)?.id !== range.id)
+        cell.classList.add('rangeStart');
+      if (
+        d === new Date(y, m + 1, 0).getDate() ||
+        date.getDay() === 0 ||
+        rangeForDate(next)?.id !== range.id
+      )
+        cell.classList.add('rangeEnd');
+      const details = ranges
+        .filter((event) => rangeIncludes(event, date))
+        .map((event) => event.title + ' · ' + eventRangeLabel(event))
+        .join(' / ');
+      cell.title = [cell.title, 'Evento de varios días: ' + details].filter(Boolean).join(' · ');
+      cell.setAttribute(
+        'aria-label',
+        cell.getAttribute('aria-label') + ' · Evento de varios días: ' + details,
+      );
+      if (
+        monthEvents.some(
+          (event) =>
+            event.id !== range.id &&
+            (event.allDay ? rangeIncludes(event, date) : dateKey(new Date(event.start)) === key),
+        )
+      )
+        cell.classList.add('hasExtraEvent');
+    }
     cell.onclick = () => {
       selectedDate = date;
       calendar();
@@ -931,6 +1045,22 @@ function calendar() {
     $('#days').append(cell);
   }
   renderAgenda();
+}
+function eventRangeLabel(event: CalendarEvent) {
+  if (!event.allDay || event.end === undefined) return '';
+  const last = new Date(event.end);
+  last.setDate(last.getDate() - 1);
+  const first = new Date(event.start);
+  const options: Intl.DateTimeFormatOptions = {
+    day: 'numeric',
+    month: 'short',
+    ...(first.getFullYear() !== last.getFullYear() ? { year: 'numeric' } : {}),
+  };
+  return dateKey(first) === dateKey(last)
+    ? first.toLocaleDateString('es-AR', options)
+    : first.toLocaleDateString('es-AR', options) +
+        ' – ' +
+        last.toLocaleDateString('es-AR', options);
 }
 function renderAgenda() {
   compactEvents = calendarEvents
@@ -944,15 +1074,17 @@ function renderAgenda() {
   });
   const next = compactEvents[0];
   $('#nextEvent').textContent = next
-    ? 'Próximo: ' +
+    ? (next.allDay && next.start <= Date.now() ? 'En curso: ' : 'Próximo: ') +
       next.title +
       ' · ' +
-      new Date(next.start).toLocaleString('es-AR', {
-        day: 'numeric',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-      })
+      (next.allDay
+        ? eventRangeLabel(next)
+        : new Date(next.start).toLocaleString('es-AR', {
+            day: 'numeric',
+            month: 'short',
+            hour: '2-digit',
+            minute: '2-digit',
+          }))
     : 'Sin próximos eventos.';
   const from = new Date(
       selectedDate.getFullYear(),
@@ -1000,13 +1132,22 @@ function renderAgenda() {
       ? 'Editar toda la serie · ' + BitaRecurrence.labels[event.recurrence!]
       : 'Editar evento';
     const time = document.createElement('span');
-    time.textContent = new Date(event.start).toLocaleTimeString('es-AR', {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    time.textContent = event.allDay
+      ? 'Todo el día'
+      : new Date(event.start).toLocaleTimeString('es-AR', {
+          hour: '2-digit',
+          minute: '2-digit',
+        });
     const title = document.createElement('strong');
     title.textContent = event.title;
     text.append(time, title);
+    if (event.allDay) {
+      text.title = 'Editar todo el evento · ' + eventRangeLabel(event);
+      const tag = document.createElement('small');
+      tag.className = 'eventRangeTag';
+      tag.textContent = eventRangeLabel(event);
+      text.append(tag);
+    }
     if (recurring) {
       const tag = document.createElement('small');
       tag.className = 'eventRepeatTag';
@@ -1022,12 +1163,16 @@ function renderAgenda() {
     }
     text.onclick = () => openEvent(event);
     const remove = document.createElement('button');
-    remove.textContent = recurring ? 'Eliminar serie' : '×';
-    if (recurring) remove.className = 'deleteSeries';
+    remove.className = 'deleteEvent' + (recurring ? ' deleteSeries' : '');
+    remove.type = 'button';
+    remove.innerHTML =
+      '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    remove.title = recurring ? 'Eliminar toda la serie' : 'Eliminar evento';
     remove.setAttribute(
       'aria-label',
       (recurring ? 'Eliminar toda la serie: ' : 'Eliminar ') + event.title,
     );
+    if (event.allDay) remove.title = 'Eliminar todo el rango · ' + eventRangeLabel(event);
     remove.onclick = async () => {
       if (await calendarCommand('remove', event.id)) $('#undoEvent').hidden = false;
     };
@@ -1070,11 +1215,15 @@ function openEvent(event: CalendarEvent | null = null) {
         0,
       );
   $('#eventDate').value = dateKey(start);
+  $('#eventAllDay').checked = event?.allDay === true;
+  const lastDay = new Date(event?.end ?? start.getTime());
+  if (event?.end !== undefined) lastDay.setDate(lastDay.getDate() - 1);
+  $('#eventEndDate').value = dateKey(lastDay);
   $('#eventTime').value =
     String(start.getHours()).padStart(2, '0') + ':' + String(start.getMinutes()).padStart(2, '0');
   $('#eventReminder').value = String(event?.reminderMinutes ?? 10);
   $('#eventRecurrence').value = event?.recurrence || 'none';
-  recurrenceHint();
+  syncEventRange();
   $('#eventError').textContent = '';
   $('#eventForm').hidden = false;
   $('#calendarMonth').hidden = true;
@@ -1094,12 +1243,18 @@ $('#eventForm').onsubmit = async (e) => {
   const button = $('#saveEvent');
   button.disabled = true;
   try {
-    const start = new Date($('#eventDate').value + 'T' + $('#eventTime').value).getTime();
+    const allDay = $('#eventAllDay').checked;
+    const start = new Date(
+      $('#eventDate').value + (allDay ? 'T00:00:00' : 'T' + $('#eventTime').value),
+    ).getTime();
+    const end = new Date($('#eventEndDate').value + 'T00:00:00');
+    end.setDate(end.getDate() + 1);
     if (
       await calendarCommand('upsert', {
         id: editingEvent,
         title: $('#eventTitle').value,
         start,
+        ...(allDay ? { allDay: true, end: end.getTime() } : {}),
         recurrence: $('#eventRecurrence').value as import('./types').RecurrenceRule,
         reminderMinutes: Number($('#eventReminder').value),
       })

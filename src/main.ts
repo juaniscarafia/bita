@@ -308,6 +308,16 @@ else
       load: () => JSON.parse(fs.readFileSync(eventFile, 'utf8')),
       save: (data) => {
         fs.mkdirSync(path.dirname(eventFile), { recursive: true });
+        const beforeRanges = path.join(
+          path.dirname(eventFile),
+          'calendar-events-before-ranges.json',
+        );
+        if (
+          data.some((event) => event.allDay) &&
+          fs.existsSync(eventFile) &&
+          !fs.existsSync(beforeRanges)
+        )
+          fs.copyFileSync(eventFile, beforeRanges, fs.constants.COPYFILE_EXCL);
         fs.writeFileSync(eventFile + '.tmp', JSON.stringify(data));
         fs.renameSync(eventFile + '.tmp', eventFile);
       },
@@ -315,12 +325,18 @@ else
         if (!Notification.isSupported()) return;
         const notice = new Notification({
           title: 'Bita · ' + event.title,
-          body: new Date(event.start).toLocaleString('es-AR', {
-            day: 'numeric',
-            month: 'short',
-            hour: '2-digit',
-            minute: '2-digit',
-          }),
+          body:
+            event.allDay && event.end !== undefined
+              ? 'Del ' +
+                new Date(event.start).toLocaleDateString('es-AR') +
+                ' al ' +
+                new Date(event.end - 1).toLocaleDateString('es-AR')
+              : new Date(event.start).toLocaleString('es-AR', {
+                  day: 'numeric',
+                  month: 'short',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                }),
           icon: brandingImage(),
         });
         eventNotifications.add(notice);

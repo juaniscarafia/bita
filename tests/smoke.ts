@@ -233,7 +233,7 @@ app.whenReady().then(async () => {
       document.querySelector('#eventForm').requestSubmit();await new Promise(resolve=>setTimeout(resolve,50));
       const series=calendarEvents.find(event=>event.title==='Daily recurrente');if(!series||series.recurrence!=='weekdays')throw Error('No guarda repetición');
       const nextDay=new Date(start);nextDay.setDate(nextDay.getDate()+1);while(nextDay.getDay()===0||nextDay.getDay()===6)nextDay.setDate(nextDay.getDate()+1);selectedDate=nextDay;view=nextDay;calendar();
-      if(!document.querySelector('#eventList').textContent.includes('Daily recurrente')||!document.querySelector('.deleteSeries'))throw Error('No muestra la repetición y eliminación de serie');
+      if(!document.querySelector('#eventList').textContent.includes('Daily recurrente')||!document.querySelector('.deleteSeries svg')||!document.querySelector('.deleteSeries').getAttribute('aria-label').includes('toda la serie'))throw Error('No muestra la repetición y papelera de serie');
       document.querySelector('#eventList .eventText').click();if(document.querySelector('#eventDate').value!==dateKey(start)||document.querySelector('#eventFormTitle').textContent!=='Editar serie')throw Error('Edita una copia en vez de la serie');closeEvent();
       await calendarCommand('remove',series.id);if(calendarEvents.some(event=>event.id===series.id))throw Error('No elimina serie');await calendarCommand('undo');if(!calendarEvents.some(event=>event.id===series.id))throw Error('No recupera serie');await calendarCommand('remove',series.id);document.querySelector('#today').click();
     })()`);
@@ -480,6 +480,61 @@ app.whenReady().then(async () => {
       if(document.querySelector('#holidayStatus').textContent.includes('referencia')||!document.querySelector('#holidayDetails').textContent.includes('actualizado'))throw Error('No actualiza el calendario al publicarse');
       calendarEvents=previousEvents;view=previousView;selectedDate=previousSelection;calendar();
     })()`);
+    await win.webContents.executeJavaScript(`(async()=>{
+      const year=new Date().getFullYear()+1;expand(true);document.querySelector('[data-tab="calendar"]').click();
+      selectedDate=new Date(year,0,18);view=new Date(selectedDate);calendar();openEvent();
+      document.querySelector('#eventTitle').value='Vacaciones de prueba';
+      document.querySelector('#eventAllDay').checked=true;document.querySelector('#eventAllDay').dispatchEvent(new Event('change'));
+      document.querySelector('#eventDate').value=year+'-01-18';document.querySelector('#eventEndDate').value=year+'-01-22';syncEventRange();
+      if(!document.querySelector('#eventTime').disabled||document.querySelector('#eventEndField').hidden||document.querySelector('#eventReminder').value!=='-1'||!document.querySelector('#eventRecurrence').disabled)throw Error('Formulario de rango incorrecto');
+      document.querySelector('#eventForm').requestSubmit();await new Promise(resolve=>setTimeout(resolve,150));
+      const vacation=calendarEvents.find(event=>event.title==='Vacaciones de prueba');
+      if(!vacation||vacation.end!==new Date(year,0,23).getTime()||!vacation.allDay||calendarEvents.filter(event=>event.title==='Vacaciones de prueba').length!==1)throw Error('No guarda un único rango inclusivo');
+      for(let day=17;day<=23;day++){
+        selectedDate=new Date(year,0,day);calendar();
+        const cell=[...document.querySelectorAll('#days button')].find(cell=>cell.textContent===String(day));
+        const visible=document.querySelector('#eventList').textContent.includes('Vacaciones de prueba');
+        if(visible!==(day>=18&&day<=22)||cell.classList.contains('hasEvent')!==(day>=18&&day<=22))throw Error('Rango mal proyectado el día '+day);
+        if(cell.classList.contains('hasRange')!==(day>=18&&day<=22))throw Error('Falta franja el día '+day);
+        if(day>=18&&day<=22&&cell.dataset.rangeId!==vacation.id)throw Error('Agrupa eventos distintos');
+        if(day===18&&!cell.classList.contains('rangeStart'))throw Error('Falta extremo inicial');
+        if(day===22&&!cell.classList.contains('rangeEnd'))throw Error('Falta extremo final');
+      }
+      selectedDate=new Date(year,0,20);calendar();document.querySelector('#eventList .eventText').click();
+      if(document.querySelector('#eventEndDate').value!==year+'-01-22'||document.querySelector('#eventDate').value!==year+'-01-18')throw Error('Editar desde el medio pierde el rango');
+      document.querySelector('#eventEndDate').value=year+'-01-24';document.querySelector('#eventForm').requestSubmit();await new Promise(resolve=>setTimeout(resolve,150));
+      if(calendarEvents.find(event=>event.id===vacation.id).end!==new Date(year,0,25).getTime())throw Error('No edita el rango completo');
+      for(const skin of ['classic','pixel','terminal','pocket','synthwave']) {
+        await savePreferences({skin});closeEvent();calendar();
+        const band=getComputedStyle(document.querySelector('#days .hasRange'));
+        if(band.backgroundColor==='rgba(0, 0, 0, 0)'||band.borderTopStyle!=='solid')throw Error('Franja invisible en '+skin);
+        openEvent(calendarEvents.find(event=>event.id===vacation.id));
+        if(document.querySelector('#eventEndDate').getBoundingClientRect().width<=0||document.querySelector('#eventTimeField').hidden!==true)throw Error('Rango oculto en '+skin);
+      }
+      closeEvent();
+      const savedEvents=calendarEvents;
+      calendarEvents=[...savedEvents,{id:'cross-month-band',title:'Cruza de mes',start:new Date(year,0,30).getTime(),end:new Date(year,1,4).getTime(),allDay:true,reminderMinutes:-1}];
+      view=new Date(year,0,30);selectedDate=new Date(year,0,30);calendar();
+      let bandCells=[...document.querySelectorAll('#days [data-range-id="cross-month-band"]')];
+      if(bandCells.length!==2||!bandCells[0].classList.contains('rangeStart')||!bandCells[1].classList.contains('rangeEnd'))throw Error('No recorta el rango al final del mes/semana');
+      view=new Date(year,1,1);selectedDate=new Date(year,1,1);calendar();
+      bandCells=[...document.querySelectorAll('#days [data-range-id="cross-month-band"]')];
+      if(bandCells.length!==3||!bandCells[0].classList.contains('rangeStart')||!bandCells[2].classList.contains('rangeEnd'))throw Error('No continúa el rango en el mes siguiente');
+      calendarEvents=[...savedEvents,{id:'adjacent-band',title:'Otro rango',start:new Date(year,0,25).getTime(),end:new Date(year,0,27).getTime(),allDay:true,reminderMinutes:-1},{id:'overlap-band',title:'Superpuesto',start:new Date(year,0,20).getTime(),end:new Date(year,0,22).getTime(),allDay:true,reminderMinutes:-1}];
+      view=new Date(year,0,20);selectedDate=new Date(year,0,20);calendar();
+      const cellByDay=day=>[...document.querySelectorAll('#days button')].find(cell=>cell.textContent===String(day));
+      if(!cellByDay(24).classList.contains('rangeEnd')||!cellByDay(25).classList.contains('rangeStart')||cellByDay(24).dataset.rangeId===cellByDay(25).dataset.rangeId)throw Error('Une rangos de eventos diferentes');
+      if(!cellByDay(20).title.includes('Superpuesto')||!cellByDay(20).classList.contains('hasExtraEvent'))throw Error('No informa eventos superpuestos');
+      calendarEvents=savedEvents;view=new Date(year,0,21);
+      closeEvent();selectedDate=new Date(year,0,21);calendar();
+      document.querySelector('#eventList .eventRow>button:last-child').click();await new Promise(resolve=>setTimeout(resolve,150));
+      if(calendarEvents.some(event=>event.id===vacation.id))throw Error('No elimina todo el rango');
+      await calendarCommand('undo');if(!calendarEvents.some(event=>event.id===vacation.id&&event.end===new Date(year,0,25).getTime()))throw Error('No recupera el rango');
+      await calendarCommand('remove',vacation.id);
+      view=new Date();selectedDate=new Date();calendar();openEvent();
+      if(document.querySelector('#eventAllDay').checked||document.querySelector('#eventTime').disabled||!document.querySelector('#eventEndField').hidden||document.querySelector('#eventRecurrence').disabled)throw Error('Nuevo evento normal conserva campos del rango');
+      closeEvent();
+    })()`);
     win.webContents.debugger.attach('1.3');
     try {
       await win.webContents.debugger.sendCommand('DOM.enable');
@@ -552,6 +607,28 @@ app.whenReady().then(async () => {
       win.webContents.debugger.detach();
     }
     await win.webContents.executeJavaScript("savePreferences({skin:'classic'})");
+    if (process.argv.includes('--preview-range') || process.argv.includes('--preview-range-band')) {
+      await win.webContents.executeJavaScript(
+        `(async()=>{await savePreferences({skin:'classic'});view=new Date(2027,0,18);selectedDate=new Date(view);expand(true);document.querySelector('[data-tab="calendar"]').click();calendar();openEvent();document.querySelector('#eventTitle').value='Vacaciones';document.querySelector('#eventAllDay').checked=true;document.querySelector('#eventAllDay').dispatchEvent(new Event('change'));document.querySelector('#eventDate').value='2027-01-18';document.querySelector('#eventEndDate').value='2027-01-22';syncEventRange();})()`,
+      );
+      if (process.argv.includes('--preview-range-band'))
+        await win.webContents.executeJavaScript(
+          `(()=>{calendarEvents=[{id:'preview-band',title:'Vacaciones',start:new Date(2027,0,18).getTime(),end:new Date(2027,0,23).getTime(),allDay:true,reminderMinutes:-1}];closeEvent();calendar();})()`,
+        );
+      win.showInactive();
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      const fs = await import('node:fs/promises');
+      await fs.writeFile(
+        path.join(
+          process.env.LOCALAPPDATA!,
+          'Bita',
+          process.argv.includes('--preview-range-band')
+            ? 'range-band-preview.png'
+            : 'range-preview.png',
+        ),
+        (await win.webContents.capturePage()).toPNG(),
+      );
+    }
     if (process.argv.includes('--preview-holidays')) {
       await win.webContents.executeJavaScript(
         `(async()=>{await savePreferences({skin:'classic'});view=new Date(2026,0,1);selectedDate=new Date(2026,0,1);await requestHolidayYear(2026,true);calendar();expand(true);document.querySelector('[data-tab="calendar"]').click();})()`,

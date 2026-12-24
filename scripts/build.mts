@@ -44,6 +44,7 @@ for (const name of (await readdir(root)).filter(
   await cp(path.join(root, name), path.join(out, name));
 await cp(path.join(root, 'index.html'), path.join(out, 'index.html'));
 await cp(path.join(root, 'style.css'), path.join(out, 'style.css'));
+await cp(path.join(root, 'ranges.css'), path.join(out, 'ranges.css'));
 await cp(path.join(root, 'holidays.css'), path.join(out, 'holidays.css'));
 await cp(path.join(root, 'orbito.css'), path.join(out, 'orbito.css'));
 await cp(path.join(root, 'pixel.css'), path.join(out, 'pixel.css'));

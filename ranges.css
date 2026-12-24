@@ -1,0 +1,39 @@
+/* Connected cells describe a single range; ends also cap at week/month edges. */
+html[data-skin] #calendar #days button.hasRange:not(.today) {
+  background: color-mix(in srgb,rgb(var(--album-rgb)) 18%,#13131b);
+  border-block: 1px solid rgba(var(--album-rgb),.5);
+  border-inline: 0;
+  border-radius: 0;
+}
+html[data-skin] #calendar #days button.hasRange.rangeStart:not(.today) {
+  border-left: 1px solid rgba(var(--album-rgb),.65);
+  border-top-left-radius: 7px;
+  border-bottom-left-radius: 7px;
+}
+html[data-skin] #calendar #days button.hasRange.rangeEnd:not(.today) {
+  border-right: 1px solid rgba(var(--album-rgb),.65);
+  border-top-right-radius: 7px;
+  border-bottom-right-radius: 7px;
+}
+html[data-skin] #calendar #days button.hasRange[aria-pressed="true"]:not(.today) {
+  background: color-mix(in srgb,rgb(var(--album-rgb)) 32%,#13131b);
+  box-shadow: inset 0 0 0 1px rgb(var(--album-rgb));
+}
+html[data-skin] #calendar #days button.hasRange:not(.today):hover {
+  background: color-mix(in srgb,rgb(var(--album-rgb)) 28%,#13131b);
+}
+html[data-skin] #calendar #days .hasRange:not(.hasExtraEvent)::after { display:none; }
+#rangeLegend { display:block;text-align:center;margin:6px 0 2px;font-size:9px;color:rgb(var(--album-rgb)); }
+html[data-skin="pocket"] #calendar #days button.hasRange:not(.today) {
+  background: color-mix(in srgb,rgb(var(--album-rgb)) 30%,var(--pocket-screen));
+  border-color: var(--pocket-edge);
+  color:var(--pocket-ink);
+}
+html[data-skin="pocket"] #calendar #days button.hasRange[aria-pressed="true"]:not(.today),
+html[data-skin="pocket"] #calendar #days button.hasRange:not(.today):hover {
+  background: color-mix(in srgb,rgb(var(--album-rgb)) 48%,var(--pocket-screen));
+  box-shadow: inset 0 0 0 1px var(--pocket-edge);
+}
+html[data-skin="pocket"] #calendar #rangeLegend { color:var(--pocket-edge); }
+html[data-skin="terminal"] #calendar #rangeLegend { color:rgb(var(--album-rgb)); }
+html[data-skin="pixel"] #calendar #rangeLegend { color:rgb(var(--album-rgb)); }
