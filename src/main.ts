@@ -1,8 +1,9 @@
+import { createHolidays } from './holidays';
 import { createFileTransfer, fileDestination } from './file-transfer';
 import { dialog } from 'electron';
 import { handle, onMessage, sendTo } from './ipc';
 import { errorMessage } from './validation';
-import { run as verifyInstall } from './verify-bita';
+import { run as verifyInstall, verifyHolidays } from './verify-bita';
 import { createAudioMeter } from './audio-meter';
 import { createEvents } from './calendar-events';
 import { createTimer } from './focus-timer';
@@ -22,6 +23,7 @@ let win: BrowserWindow,
   focusInterval: ReturnType<typeof setInterval> | undefined,
   focusNotification: Notification | undefined,
   eventInterval: ReturnType<typeof setInterval> | undefined,
+  holidayInterval: ReturnType<typeof setInterval> | undefined,
   journal: ReturnType<typeof createJournal> | undefined,
   audioMeter: ReturnType<typeof createAudioMeter> | undefined;
 const eventNotifications = new Set<Notification>();
@@ -271,6 +273,36 @@ else
       },
     });
     handle('focus-timer', (_, action) => focusTimer.command(action));
+    const holidayFile = path.join(app.getPath('userData'), 'holidays-ar.json');
+    const holidays = createHolidays({
+      load: () => JSON.parse(fs.readFileSync(holidayFile, 'utf8')),
+      save: (data) => {
+        fs.writeFileSync(holidayFile + '.tmp', JSON.stringify(data));
+        fs.renameSync(holidayFile + '.tmp', holidayFile);
+      },
+      onUpdate: (state) => {
+        if (!win.isDestroyed() && !win.webContents.isDestroyed())
+          sendTo(win.webContents, 'holidays-updated', state);
+      },
+    });
+    let holidayViewYear = new Date().getFullYear();
+    handle('calendar-holidays', (_event, year, force) => {
+      try {
+        const state = holidays.get(year, force === true);
+        holidayViewYear = year;
+        return state;
+      } catch (error) {
+        return { error: errorMessage(error) };
+      }
+    });
+    const refreshHolidays = () => {
+      const year = new Date().getFullYear();
+      for (const target of new Set([year, year + 1, holidayViewYear]))
+        if (target >= 2000 && target <= 2100) holidays.get(target);
+    };
+    refreshHolidays();
+    holidayInterval = setInterval(refreshHolidays, 300000);
+    powerMonitor.on('resume', refreshHolidays);
     const eventFile = path.join(app.getPath('userData'), 'calendar-events.json');
     const events = createEvents({
       load: () => JSON.parse(fs.readFileSync(eventFile, 'utf8')),
@@ -391,6 +423,8 @@ else
     Menu.setApplicationMenu(null);
     if (process.argv.includes('--verify-install') || process.argv.includes('--verify-layout'))
       win.webContents.once('did-finish-load', () => verifyInstall(win));
+    if (process.argv.includes('--verify-holidays'))
+      win.webContents.once('did-finish-load', () => verifyHolidays(win));
   });
 app.on('window-all-closed', () => app.quit());
 app.on('before-quit', () => {
@@ -402,5 +436,6 @@ app.on('before-quit', () => {
   }
   clearInterval(focusInterval);
   clearInterval(eventInterval);
+  clearInterval(holidayInterval);
   spotify.stop();
 });

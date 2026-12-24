@@ -31,6 +31,29 @@ app.whenReady().then(async () => {
   ipcMain.handle('files-open', () => '');
   ipcMain.handle('files-copy', () => [{ name: 'prueba.txt', savedAs: 'prueba.txt', ok: true }]);
   ipcMain.handle('files-pick', () => [{ name: 'elegido.txt', savedAs: 'elegido.txt', ok: true }]);
+  ipcMain.handle('calendar-holidays', (_event, year) => ({
+    year,
+    holidays: [
+      {
+        date: year + '-01-01',
+        name: 'Año Nuevo',
+        kind: 'holiday',
+        detail: 'Feriado nacional inamovible',
+      },
+      {
+        date: year + '-03-23',
+        name: 'Día turístico',
+        kind: 'non-working',
+        detail: 'Día no laborable con fines turísticos',
+      },
+    ],
+    updatedAt: Date.now(),
+    source: 'Argentina.gob.ar',
+    provisional: false,
+    loading: false,
+    stale: false,
+    error: year === 2028 ? 'Sin conexión · mostrando copia guardada.' : undefined,
+  }));
   const preferences = createPreferences();
   ipcMain.handle('displays', () => [
     { id: 11, label: 'Principal de prueba', width: 1920, height: 1080, primary: true },
@@ -432,6 +455,31 @@ app.whenReady().then(async () => {
       await savePreferences({orbito:false});if(!document.querySelector('#orbito').hidden||document.querySelector('.brand').hidden)throw Error('No permite ocultar Órbito');
       await savePreferences({orbito:true});if(!document.querySelector('#orbitoEnabled').checked||document.querySelector('#orbito').hidden)throw Error('No permite mostrar Órbito');
     })()`);
+    await win.webContents.executeJavaScript(`(async()=>{
+      const previousView=new Date(view),previousSelection=new Date(selectedDate),previousEvents=calendarEvents;
+      await requestHolidayYear(2028,true);
+      if(!holidayYears.get(2028)?.holidays.length||!holidayYears.get(2028)?.error)throw Error('Descarta datos guardados cuando la fuente informa un error');
+      view=new Date(2026,0,1);selectedDate=new Date(2026,0,1);await requestHolidayYear(2026,true);calendar();
+      const holidayCell=[...document.querySelectorAll('#days button')].find(button=>button.textContent==='1');
+      if(!holidayCell.classList.contains('isHoliday')||!holidayCell.title.includes('Año Nuevo')||!holidayCell.getAttribute('aria-label').includes('Año Nuevo'))throw Error('No marca ni describe el feriado');
+      if(!document.querySelector('#holidayDetails').textContent.includes('Año Nuevo')||document.querySelector('#holidayDetails button'))throw Error('Detalle de feriado editable o inexistente');
+      calendarEvents=[...previousEvents,{id:'holiday-user-event',title:'Evento propio en feriado',start:new Date(2026,0,1,10).getTime(),reminderMinutes:10}];calendar();
+      if(!document.querySelector('#eventList').textContent.includes('Evento propio en feriado')||!document.querySelector('#holidayDetails').textContent.includes('Año Nuevo'))throw Error('Feriados y eventos no conviven');
+      if(calendarEvents.some(event=>event.title==='Año Nuevo'))throw Error('Feriado agregado a eventos personales');
+      for(const skin of ['classic','pixel','terminal','pocket','synthwave']) {
+        await savePreferences({skin});calendar();
+        const marker=getComputedStyle(document.querySelector('#days .isHoliday'),'::before');
+        if(marker.content==='none'||marker.content==='normal')throw Error('Marcador de feriado invisible en '+skin);
+      }
+      view=new Date(2026,2,23);selectedDate=new Date(2026,2,23);calendar();
+      if(!document.querySelector('#days .isNonWorking')||!document.querySelector('#holidayDetails').textContent.includes('no laborable'))throw Error('Confunde día turístico con feriado');
+      view=new Date(2027,7,16);selectedDate=new Date(2027,7,16);
+      acceptHolidayYear({year:2027,holidays:[{date:'2027-08-16',name:'San Martín',kind:'holiday',detail:'Feriado nacional'}],updatedAt:Date.now(),source:'Nager.Date',provisional:true,loading:false,stale:false});
+      if(!document.querySelector('#holidayStatus').textContent.includes('referencia')||!document.querySelector('#holidayDetails').textContent.includes('San Martín'))throw Error('No informa calendario de referencia');
+      acceptHolidayYear({year:2027,holidays:[{date:'2027-08-16',name:'San Martín actualizado',kind:'holiday',detail:'Feriado nacional trasladable'}],updatedAt:Date.now()+1,source:'Argentina.gob.ar',provisional:false,loading:false,stale:false});
+      if(document.querySelector('#holidayStatus').textContent.includes('referencia')||!document.querySelector('#holidayDetails').textContent.includes('actualizado'))throw Error('No actualiza el calendario al publicarse');
+      calendarEvents=previousEvents;view=previousView;selectedDate=previousSelection;calendar();
+    })()`);
     win.webContents.debugger.attach('1.3');
     try {
       await win.webContents.debugger.sendCommand('DOM.enable');
@@ -504,6 +552,18 @@ app.whenReady().then(async () => {
       win.webContents.debugger.detach();
     }
     await win.webContents.executeJavaScript("savePreferences({skin:'classic'})");
+    if (process.argv.includes('--preview-holidays')) {
+      await win.webContents.executeJavaScript(
+        `(async()=>{await savePreferences({skin:'classic'});view=new Date(2026,0,1);selectedDate=new Date(2026,0,1);await requestHolidayYear(2026,true);calendar();expand(true);document.querySelector('[data-tab="calendar"]').click();})()`,
+      );
+      win.showInactive();
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      const fs = await import('node:fs/promises');
+      await fs.writeFile(
+        path.join(process.env.LOCALAPPDATA!, 'Bita', 'holidays-preview.png'),
+        (await win.webContents.capturePage()).toPNG(),
+      );
+    }
     if (
       process.argv.includes('--preview-pixel') ||
       process.argv.includes('--preview-terminal') ||

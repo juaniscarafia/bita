@@ -1,0 +1,23 @@
+.holidayLegend { display:flex; justify-content:center; gap:14px; font-size:9px; margin-top:8px; color:color-mix(in srgb,rgb(var(--album-rgb)) 65%,#aaa); }
+.holidaySync { display:flex; align-items:center; justify-content:center; gap:8px; min-height:22px; }
+.holidaySync small { font-size:9px; color:#91899e; }
+#holidaysRefresh { padding:1px 4px; font-size:15px; color:rgb(var(--album-rgb)); }
+#calendar #days :is(.isHoliday,.isNonWorking)::before { position:absolute; top:1px; right:4px; font-size:8px; line-height:10px; color:rgb(var(--album-rgb)); }
+#calendar #days .isHoliday::before { content:'◆'; }
+#calendar #days .isNonWorking::before { content:'◇'; }
+#calendar #days .today:is(.isHoliday,.isNonWorking)::before { color:#211531; }
+#holidayDetails { max-height:96px; overflow-y:auto; scrollbar-width:thin; }
+.holidayRow { display:flex; flex-direction:column; gap:3px; padding:7px 8px; margin:4px 0 7px; background:rgba(var(--album-rgb),.08); border-left:2px solid rgb(var(--album-rgb)); }
+.holidayRow strong { font-size:11px; font-weight:500; color:rgb(var(--album-rgb)); overflow-wrap:anywhere; }
+.holidayRow small { font-size:9px; color:#a59aad; }
+html[data-skin="pixel"] #calendar :is(.holidayRow,.holidayLegend,#holidaysRefresh) { color:rgb(var(--album-rgb)); }
+html[data-skin="pixel"] #calendar .holidayRow small { color:var(--pixel-muted); }
+html[data-skin="terminal"] #calendar :is(.holidayRow strong,.holidayLegend,#holidaysRefresh) { color:rgb(var(--album-rgb)); }
+html[data-skin="terminal"] #calendar :is(.holidayRow small,.holidaySync small) { color:var(--terminal-muted); }
+html[data-skin="pocket"] #calendar :is(.holidayRow strong,.holidayLegend,#holidaysRefresh) { color:var(--pocket-edge); }
+html[data-skin="pocket"] #calendar :is(.holidayRow small,.holidaySync small) { color:var(--pocket-muted); }
+html[data-skin="pocket"] #calendar #days :is(.isHoliday,.isNonWorking)::before { color:var(--pocket-edge); }
+html[data-skin="pocket"] #calendar #days .today:is(.isHoliday,.isNonWorking)::before { color:#f4f5df; }
+html[data-skin="pocket"] #calendar .holidayRow { background:#52604715; border-color:var(--pocket-edge); }
+html[data-skin="synthwave"] #calendar :is(.holidayRow small,.holidaySync small) { color:var(--synth-muted); }
+html[data-skin="synthwave"] #calendar .holidayRow strong { font-style:italic; color:var(--synth-edge); }

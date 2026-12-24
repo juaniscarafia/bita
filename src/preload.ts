@@ -45,6 +45,8 @@ const journal: JournalApi = {
   subscribe: (callback) => listen('journal-saved', callback),
 };
 const calendar: CalendarApi = {
+  holidays: (year, force) => invoke('calendar-holidays', year, force),
+  onHolidays: (callback) => listen('holidays-updated', callback),
   command: (action, data) => invoke('calendar-events', action, data),
   onReminders: (callback) => listen('calendar-reminders', callback),
   onOpen: (callback) => listen('calendar-open', callback),

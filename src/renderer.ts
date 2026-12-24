@@ -71,6 +71,9 @@ interface BitaDomMap {
   '#days': HTMLElement;
   '#today': HTMLButtonElement;
   '#agenda': HTMLElement;
+  '#holidayStatus': HTMLElement;
+  '#holidayDetails': HTMLElement;
+  '#holidaysRefresh': HTMLButtonElement;
   '#nextEvent': HTMLElement;
   '#agendaDate': HTMLElement;
   '#newEvent': HTMLButtonElement;
@@ -819,6 +822,67 @@ const agendaError = document.createElement('p');
 agendaError.id = 'agendaError';
 agendaError.setAttribute('role', 'alert');
 $('#agenda').append(agendaError);
+const holidayYears = new Map<number, import('./types').HolidayYear>();
+function acceptHolidayYear(state: import('./types').HolidayYear) {
+  const previous = holidayYears.get(state.year);
+  if (previous?.updatedAt && (state.updatedAt || 0) < previous.updatedAt) return;
+  holidayYears.set(state.year, state);
+  if (view.getFullYear() === state.year) calendar();
+}
+async function requestHolidayYear(year: number, force = false) {
+  if (!holidayYears.has(year))
+    holidayYears.set(year, {
+      year,
+      holidays: [],
+      updatedAt: null,
+      source: 'Argentina.gob.ar',
+      provisional: false,
+      loading: true,
+      stale: true,
+    });
+  try {
+    const response = await window.bitaCalendar.holidays(year, force);
+    // A valid calendar can contain a warning, or an undefined error property
+    // preserved by IPC. Only a response without calendar data is a fatal error.
+    if (!('holidays' in response)) throw Error(response.error);
+    acceptHolidayYear(response);
+  } catch {
+    const state = holidayYears.get(year)!;
+    acceptHolidayYear({
+      ...state,
+      loading: false,
+      error: 'No se pudieron consultar los feriados. Volvé a intentar.',
+    });
+  }
+}
+function renderHolidayStatus() {
+  const state = holidayYears.get(view.getFullYear());
+  $('#holidaysRefresh').disabled = state?.loading === true;
+  $('#holidayStatus').textContent = state?.loading
+    ? 'Actualizando feriados…'
+    : state?.error
+      ? state.updatedAt
+        ? 'Feriados guardados · sin actualizar'
+        : 'Feriados no disponibles · reintentará'
+      : state?.provisional
+        ? 'Fechas de referencia · ' + state.year
+        : state?.updatedAt
+          ? 'Feriados AR · actualizado ' + new Date(state.updatedAt).toLocaleDateString('es-AR')
+          : 'Feriados de Argentina';
+  $('#holidayStatus').title =
+    state?.error ||
+    (state?.source || 'Argentina.gob.ar') +
+      (state?.provisional
+        ? ' · Calendario de referencia: los traslados y días turísticos pueden actualizarse.'
+        : ' · Calendario nacional. Actualización automática cada 24 horas.');
+}
+$('#holidaysRefresh').onclick = () => {
+  void requestHolidayYear(view.getFullYear(), true);
+};
+window.bitaCalendar.onHolidays(acceptHolidayYear);
+setInterval(() => {
+  void requestHolidayYear(view.getFullYear());
+}, 300000);
 function dateKey(date: Date) {
   return (
     date.getFullYear() +
@@ -833,6 +897,8 @@ function calendar() {
     m = view.getMonth(),
     now = new Date();
   $('#month').textContent = view.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
+  if (!holidayYears.has(y)) void requestHolidayYear(y);
+  renderHolidayStatus();
   $('#days').replaceChildren();
   const monthFrom = new Date(y, m, 1).getTime(),
     monthTo = new Date(y, m + 1, 1).getTime() - 1;
@@ -849,6 +915,13 @@ function calendar() {
     cell.textContent = String(d);
     cell.setAttribute('aria-label', date.toLocaleDateString('es-AR', { dateStyle: 'full' }));
     cell.setAttribute('aria-pressed', String(key === dateKey(selectedDate)));
+    const holidays = holidayYears.get(y)?.holidays.filter((holiday) => holiday.date === key) || [];
+    if (holidays.length) {
+      const national = holidays.some((holiday) => holiday.kind === 'holiday');
+      cell.classList.add(national ? 'isHoliday' : 'isNonWorking');
+      cell.title = holidays.map((holiday) => holiday.detail + ': ' + holiday.name).join(' · ');
+      cell.setAttribute('aria-label', cell.getAttribute('aria-label') + ' · ' + cell.title);
+    }
     if (key === dateKey(now)) cell.classList.add('today');
     if (monthEvents.some((e) => dateKey(new Date(e.start)) === key)) cell.classList.add('hasEvent');
     cell.onclick = () => {
@@ -892,6 +965,21 @@ function renderAgenda() {
         selectedDate.getMonth(),
         selectedDate.getDate() + 1,
       ).getTime() - 1;
+  const holidayDetails = $('#holidayDetails');
+  holidayDetails.replaceChildren();
+  const holidayState = holidayYears.get(selectedDate.getFullYear());
+  for (const holiday of holidayState?.holidays.filter(
+    (holiday) => holiday.date === dateKey(selectedDate),
+  ) || []) {
+    const row = document.createElement('div');
+    row.className = 'holidayRow';
+    const title = document.createElement('strong');
+    title.textContent = (holiday.kind === 'holiday' ? '◆ ' : '◇ ') + holiday.name;
+    const detail = document.createElement('small');
+    detail.textContent = holiday.detail + (holidayState?.provisional ? ' · Referencia' : '');
+    row.append(title, detail);
+    holidayDetails.append(row);
+  }
   const list = $('#eventList');
   list.replaceChildren();
   const day = calendarEvents

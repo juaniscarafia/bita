@@ -19,6 +19,29 @@ import { image as brandingImage } from './branding';
 import { app, shell, Notification, screen } from 'electron';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+export async function verifyHolidays(win: BrowserWindow) {
+  const file = path.join(
+    process.env.LOCALAPPDATA || path.dirname(app.getPath('appData')),
+    'Bita',
+    'holidays-verification.json',
+  );
+  try {
+    const result = await win.webContents.executeJavaScript(`(async()=>{
+      await requestHolidayYear(2026);await requestHolidayYear(2027);
+      const calendar2026=holidayYears.get(2026),calendar2027=holidayYears.get(2027);
+      view=new Date(2026,11,1);selectedDate=new Date(2026,11,25);calendar();
+      const christmas=document.querySelector('#holidayDetails').textContent;
+      const dates=[...document.querySelectorAll('#days .isHoliday,#days .isNonWorking')].map(cell=>cell.textContent);
+      if(!calendar2026?.holidays.length||!calendar2027?.holidays.length||!dates.includes('25')||!christmas.includes('Navidad'))throw Error('La interfaz instalada no muestra los feriados guardados.');
+      const result={year2026:{count:calendar2026.holidays.length,source:calendar2026.source},year2027:{count:calendar2027.holidays.length,source:calendar2027.source},decemberMarkers:dates,christmas,status:document.querySelector('#holidayStatus').textContent};
+      selectedDate=new Date();calendar();expand(true);document.querySelector('[data-tab="calendar"]').click();
+      return result;
+    })()`);
+    fs.writeFileSync(file, JSON.stringify({ ok: true, ...result }, null, 2));
+  } catch (error) {
+    fs.writeFileSync(file, JSON.stringify({ ok: false, error: errorMessage(error) }, null, 2));
+  }
+}
 export const run = async (win: BrowserWindow & { bitaVerificationNotice?: Notification }) => {
   const pause = () => new Promise((resolve) => setTimeout(resolve, 200));
   const file = path.join(

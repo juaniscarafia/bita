@@ -113,6 +113,7 @@ export interface AudioLevel {
 }
 export type Result<T> = T | { error: string };
 export interface RequestMap {
+  'calendar-holidays': { args: [year: number, force?: boolean]; result: Result<HolidayYear> };
   'files-copy': { args: [paths: string[]]; result: Result<TransferResult[]> };
   'files-pick': { args: []; result: Result<TransferResult[]> };
   'files-open': { args: []; result: string };
@@ -145,6 +146,7 @@ export interface SendMap {
   'journal-update': [day: string, id: string, data: NoteContent, revision: number];
 }
 export interface EventMap {
+  'holidays-updated': HolidayYear;
   'files-progress': TransferProgress;
   'displays-changed': DisplayOption[];
   'audio-level': AudioLevel;
@@ -179,6 +181,8 @@ export interface JournalApi {
   subscribe(callback: (result: JournalSave) => void): Unsubscribe;
 }
 export interface CalendarApi {
+  holidays(year: number, force?: boolean): Promise<Result<HolidayYear>>;
+  onHolidays(callback: (state: HolidayYear) => void): Unsubscribe;
   command(
     action: CalendarAction,
     data?: CalendarInput | string,
@@ -225,4 +229,21 @@ export interface FilesApi {
   open(): Promise<string>;
   destination(): Promise<string>;
   onProgress(callback: (state: TransferProgress) => void): Unsubscribe;
+}
+
+export interface Holiday {
+  date: string;
+  name: string;
+  kind: 'holiday' | 'non-working';
+  detail: string;
+}
+export interface HolidayYear {
+  year: number;
+  holidays: Holiday[];
+  updatedAt: number | null;
+  source: 'Argentina.gob.ar' | 'Nager.Date';
+  provisional: boolean;
+  loading: boolean;
+  stale: boolean;
+  error?: string;
 }
